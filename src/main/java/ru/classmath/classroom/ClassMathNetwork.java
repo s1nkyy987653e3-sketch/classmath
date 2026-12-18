@@ -15,7 +15,7 @@ public final class ClassMathNetwork {
         ServerPlayNetworking.registerGlobalReceiver(ANSWER, (server, player, handler, buf, responseSender) -> {
             int question = buf.readVarInt();
             int answer = buf.readVarInt();
-            server.execute(() -> ClassMathGame.answer(player, question, answer));
+            server.execute(() -> ClassMathGame.submitAnswer(player, question, answer));
         });
     }
 
