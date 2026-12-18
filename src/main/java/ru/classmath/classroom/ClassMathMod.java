@@ -33,7 +33,7 @@ public class ClassMathMod implements ModInitializer {
 
     @Override public void onInitialize() {
         for (String id : new String[]{"student_desk","student_chair","teacher_desk","teacher_chair","chalkboard","cabinet","bookshelf","display_screen","ceiling_light","wall_clock","potted_tree","paper_stack"}) {
-            AbstractBlock.Settings settings = AbstractBlock.Settings.copy(Blocks.OAK_PLANKS).strength(1.5f).nonOpaque().noOcclusion();
+            AbstractBlock.Settings settings = AbstractBlock.Settings.copy(Blocks.OAK_PLANKS).strength(1.5f).nonOpaque();
             Block block = isDirectional(id) ? new FacingFurnitureBlock(id, settings) : new Block(settings);
             Registry.register(Registries.BLOCK, new Identifier(MOD_ID, id), block);
             Registry.register(Registries.ITEM, new Identifier(MOD_ID, id), new BlockItem(block, new Item.Settings()));
