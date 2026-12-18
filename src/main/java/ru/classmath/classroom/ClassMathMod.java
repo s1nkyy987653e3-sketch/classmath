@@ -1,13 +1,19 @@
 package ru.classmath.classroom;
 
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.HorizontalFacingBlock;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
@@ -15,7 +21,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.state.StateManager;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.BlockView;
@@ -24,6 +32,8 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.text.Text;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,14 +50,59 @@ public class ClassMathMod implements ModInitializer {
             Registry.register(Registries.ITEM, new Identifier(MOD_ID, id), new BlockItem(block, new Item.Settings()));
             CLASSROOM_BLOCKS.add(block);
         }
+        ClassMathItems.PHONE.getTranslationKey();
+        ClassMathItems.EXAM_SHEET.getTranslationKey();
+        ClassMathItems.CRUMPLED_PAPER.getTranslationKey();
         ItemGroup group = FabricItemGroup.builder()
                 .displayName(Text.translatable("itemGroup.classmath.classroom"))
                 .icon(() -> new ItemStack(CLASSROOM_BLOCKS.get(0)))
-                .entries((context, entries) -> CLASSROOM_BLOCKS.forEach(entries::add))
-                .build();
+                .entries((context, entries) -> {
+                    CLASSROOM_BLOCKS.forEach(entries::add);
+                    entries.add(ClassMathItems.PHONE);
+                    entries.add(ClassMathItems.EXAM_SHEET);
+                    entries.add(ClassMathItems.CRUMPLED_PAPER);
+                }).build();
         Registry.register(Registries.ITEM_GROUP, new Identifier(MOD_ID, "classroom"), group);
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                server.execute(() -> ClassMathMap.enter(server.getOverworld(), handler.player)));
+
+        ClassMathNetwork.registerServer();
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> {
+            ClassMathMap.enter(server.getOverworld(), handler.player);
+            if (ClassMathOptions.inWorldSession) ClassMathGame.playerJoined(handler.player);
+        }));
+        ServerTickEvents.END_SERVER_TICK.register(ClassMathGame::tick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            ClassMathOptions.startRequested = false;
+            ClassMathOptions.inWorldSession = false;
+            ClassMathGame.resetServerState();
+        });
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer
+                    && player.getStackInHand(hand).isOf(ClassMathItems.PHONE)) ClassMathGame.usedPhone(serverPlayer);
+            return TypedActionResult.pass(player.getStackInHand(hand));
+        });
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClient || !(player instanceof ServerPlayerEntity serverPlayer) || !(world instanceof ServerWorld serverWorld)) return ActionResult.PASS;
+            BlockPos pos = hit.getBlockPos();
+            BlockState clicked = world.getBlockState(pos);
+            if (clicked.isOf(Registries.BLOCK.get(new Identifier(MOD_ID, "teacher_desk")))) {
+                ClassMathGame.surrender(serverPlayer);
+                return ActionResult.SUCCESS;
+            }
+            if (clicked.isOf(Blocks.EMERALD_BLOCK) || clicked.isOf(Blocks.GOLD_BLOCK) || clicked.isOf(Blocks.LAPIS_BLOCK)) {
+                ClassMathGame.interactLobby(serverPlayer, pos, serverWorld);
+                return ActionResult.SUCCESS;
+            }
+            return ActionResult.PASS;
+        });
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (world.isClient || !(player instanceof ServerPlayerEntity serverPlayer)
+                    || !player.getStackInHand(hand).isOf(ClassMathItems.CRUMPLED_PAPER)) return ActionResult.PASS;
+            if (entity instanceof VillagerEntity) {
+                ClassMathGame.distractStudent(serverPlayer, entity);
+                return ActionResult.SUCCESS;
+            }
+            return ActionResult.PASS;
+        });
     }
 
     private static boolean isDirectional(String id) {
@@ -61,34 +116,18 @@ public class ClassMathMod implements ModInitializer {
         FacingFurnitureBlock(String id, Settings settings) {
             super(settings);
             setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
-            if (id.endsWith("desk")) {
-                // The table top is the actual obstruction; leave legroom open underneath.
-                shape = Block.createCuboidShape(0, 8, 0, 16, 10, 16);
-            } else {
-                // Seat, backrest and narrow legs rather than an invisible full-cube hitbox.
-                shape = VoxelShapes.union(Block.createCuboidShape(3, 7, 4, 13, 10, 13),
-                        Block.createCuboidShape(3, 9, 11, 13, 16, 13),
-                        Block.createCuboidShape(4, 0, 5, 5, 7, 6),
-                        Block.createCuboidShape(11, 0, 5, 12, 7, 6),
-                        Block.createCuboidShape(4, 0, 10, 5, 7, 11),
-                        Block.createCuboidShape(11, 0, 10, 12, 7, 11));
-            }
+            if (id.endsWith("desk")) shape = Block.createCuboidShape(0, 8, 0, 16, 10, 16);
+            else shape = VoxelShapes.union(Block.createCuboidShape(3, 7, 4, 13, 10, 13),
+                    Block.createCuboidShape(3, 9, 11, 13, 16, 13),
+                    Block.createCuboidShape(4, 0, 5, 5, 7, 6), Block.createCuboidShape(11, 0, 5, 12, 7, 6),
+                    Block.createCuboidShape(4, 0, 10, 5, 7, 11), Block.createCuboidShape(11, 0, 10, 12, 7, 11));
         }
 
-        @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-            builder.add(FACING);
-        }
-
+        @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(FACING); }
         @Override public BlockState getPlacementState(ItemPlacementContext context) {
             return getDefaultState().with(FACING, context.getHorizontalPlayerFacing());
         }
-
-        @Override public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-            return shape;
-        }
-
-        @Override public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-            return shape;
-        }
+        @Override public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) { return shape; }
+        @Override public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) { return shape; }
     }
 }

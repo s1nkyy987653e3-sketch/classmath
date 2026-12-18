@@ -1,0 +1,265 @@
+package ru.classmath.classroom;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.World;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Server-authoritative round, scoring, suspicion and lobby shop state. */
+public final class ClassMathGame {
+    public enum Phase { WAITING, ACTIVE, ENDED }
+    private static Phase phase = Phase.WAITING;
+    private static ServerWorld world;
+    private static int elapsedTicks;
+    private static final int ROUND_TICKS = 12 * 60 * 20;
+    private static final Map<UUID, PlayerState> players = new HashMap<>();
+    private static final Map<UUID, Integer> coins = new HashMap<>();
+    private static final Map<UUID, Integer> distracted = new HashMap<>();
+
+    private ClassMathGame() { }
+
+    public static Phase phase() { return phase; }
+
+    public static void resetServerState() {
+        phase = Phase.WAITING;
+        world = null;
+        elapsedTicks = 0;
+        players.clear();
+        distracted.clear();
+    }
+
+    public static void begin(ServerWorld currentWorld) {
+        if (phase == Phase.ACTIVE) return;
+        world = currentWorld;
+        phase = Phase.ACTIVE;
+        elapsedTicks = 0;
+        players.clear();
+        int index = 0;
+        double[] seatX = {-9.0, -7.0, -1.0, 1.0};
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            PlayerState state = new PlayerState(seatX[index++ % seatX.length], 9.5);
+            for (int slot = 0; slot < player.getInventory().size(); slot++) {
+                ItemStack held = player.getInventory().getStack(slot);
+                if (held.isOf(ClassMathItems.EXAM_SHEET)) player.getInventory().setStack(slot, ItemStack.EMPTY);
+            }
+            state.startedWithPhone = hasItem(player, ClassMathItems.PHONE);
+            if (!state.startedWithPhone) player.giveItemStack(new ItemStack(ClassMathItems.PHONE));
+            if (!hasItem(player, ClassMathItems.CRUMPLED_PAPER))
+                player.giveItemStack(new ItemStack(ClassMathItems.CRUMPLED_PAPER));
+            players.put(player.getUuid(), state);
+            ClassMathNetwork.sendOptions(player);
+            player.sendMessage(Text.literal("§eСдай телефон на стол учителя — тогда появится пробник."), false);
+        }
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            player.sendMessage(Text.literal("§aПробник начался. На выполнение — 12 игровых минут."), true);
+        }
+    }
+
+    public static void playerJoined(ServerPlayerEntity player) {
+        coins.putIfAbsent(player.getUuid(), 0);
+        player.sendMessage(Text.literal("§6Монеты: " + coins.get(player.getUuid())), true);
+    }
+
+    public static void surrender(ServerPlayerEntity player) {
+        if (phase != Phase.ACTIVE || !players.containsKey(player.getUuid())) return;
+        PlayerState state = players.get(player.getUuid());
+        if (state.hasSheet) {
+            player.sendMessage(Text.literal("§7Ты уже сдал телефон."), true);
+            return;
+        }
+        boolean removed = false;
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (stack.isOf(ClassMathItems.PHONE)) {
+                stack.decrement(1);
+                removed = true;
+                break;
+            }
+        }
+        if (!removed) {
+            player.sendMessage(Text.literal("§cТелефона при тебе нет."), true);
+            return;
+        }
+        state.hasSheet = true;
+        player.giveItemStack(new ItemStack(ClassMathItems.EXAM_SHEET));
+        player.sendMessage(Text.literal("§aТелефон сдан. Листок появился — открой его из инвентаря."), false);
+    }
+
+    public static void usedPhone(ServerPlayerEntity player) {
+        PlayerState state = players.get(player.getUuid());
+        if (phase != Phase.ACTIVE || state == null) return;
+        state.suspicion = Math.min(100, state.suspicion + 18);
+        state.riskyAction = true;
+        player.sendMessage(Text.literal("§cУчитель заметил движение телефона! Подозрительность " + (int) state.suspicion + "%"), true);
+    }
+
+    public static void submitAnswer(ServerPlayerEntity player, int question, int selected) {
+        PlayerState state = players.get(player.getUuid());
+        if (phase != Phase.ACTIVE || state == null || !state.hasSheet || state.eliminated || state.finished) return;
+        if (question < 0 || question >= ClassMathOptions.tasks || selected < 0 || selected > 3 || !state.answered.add(question)) return;
+        boolean correct = ClassMathProblem.create(world.getSeed(), question, ClassMathOptions.difficulty).correct == selected;
+        if (correct) {
+            state.correct++;
+            state.coinsEarned += 4 + ClassMathOptions.difficulty * 2;
+            player.sendMessage(Text.literal("§aВерно! Правильных ответов: " + state.correct), true);
+        } else {
+            player.sendMessage(Text.literal("§cНеверно. Подозрительность немного выросла."), true);
+            state.suspicion = Math.min(100, state.suspicion + 4);
+        }
+        if (state.correct >= ClassMathOptions.requiredGrade()) {
+            state.finished = true;
+            player.sendMessage(Text.literal("§6Цель достигнута — оценка " + ClassMathOptions.requiredGrade() + ". Дождись конца раунда."), false);
+        }
+    }
+
+    public static void distractStudent(ServerPlayerEntity player, Entity entity) {
+        PlayerState state = players.get(player.getUuid());
+        if (phase != Phase.ACTIVE || state == null || !(entity instanceof VillagerEntity student)) return;
+        if (student.getCustomName() == null || !student.getCustomName().getString().contains("Ученик")) return;
+        state.suspicion = Math.min(100, state.suspicion + 8);
+        state.riskyAction = true;
+        boolean removed = false;
+        for (int i = 0; i < player.getInventory().size(); i++) {
+            ItemStack stack = player.getInventory().getStack(i);
+            if (stack.isOf(ClassMathItems.CRUMPLED_PAPER)) { stack.decrement(1); removed = true; break; }
+        }
+        if (!removed) { player.sendMessage(Text.literal("§cНужна смятая бумажка."), true); return; }
+        int question = Math.floorMod((int) (world.getTime() / 20 + player.getUuid().getLeastSignificantBits()), ClassMathOptions.tasks);
+        int answer = ClassMathProblem.create(world.getSeed(), question, ClassMathOptions.difficulty).correct;
+        String[] letters = {"A", "B", "C", "D"};
+        student.setCustomName(Text.literal("Ученик отвлёкся"));
+        distracted.put(student.getUuid(), 5 * 20);
+        player.sendMessage(Text.literal("§dУченик отвлёкся на 5 секунд. Подсмотрен ответ " + (question + 1) + ": " + letters[answer]), false);
+    }
+
+    public static void interactLobby(ServerPlayerEntity player, BlockPos pos, ServerWorld serverWorld) {
+        if (pos.equals(new BlockPos(29, ClassMathMap.FLOOR_Y + 1, 0))) {
+            if (phase == Phase.ENDED) {
+                for (ServerPlayerEntity member : serverWorld.getPlayers()) ClassMathMap.sendToLobby(serverWorld, member);
+                begin(serverWorld);
+            } else if (phase == Phase.WAITING) {
+                player.sendMessage(Text.literal("§eРаунд начнётся, когда соберётся нужное число игроков."), true);
+            }
+        } else if (phase != Phase.ACTIVE && pos.equals(new BlockPos(32, ClassMathMap.FLOOR_Y + 1, 1))) {
+            purchase(player, ClassMathItems.PHONE, 30, "телефон");
+        } else if (phase != Phase.ACTIVE && pos.equals(new BlockPos(32, ClassMathMap.FLOOR_Y + 1, -2))) {
+            purchase(player, ClassMathItems.CRUMPLED_PAPER, 5, "смятую бумажку");
+        }
+    }
+
+    private static boolean hasItem(ServerPlayerEntity player, net.minecraft.item.Item item) {
+        for (int i = 0; i < player.getInventory().size(); i++)
+            if (player.getInventory().getStack(i).isOf(item)) return true;
+        return false;
+    }
+
+    private static void purchase(ServerPlayerEntity player, net.minecraft.item.Item item, int price, String label) {
+        int balance = coins.getOrDefault(player.getUuid(), 0);
+        if (balance < price) { player.sendMessage(Text.literal("§cНе хватает монет: нужно " + price + "."), true); return; }
+        coins.put(player.getUuid(), balance - price);
+        player.giveItemStack(new ItemStack(item));
+        player.sendMessage(Text.literal("§aКуплено: " + label + ". Остаток: " + (balance - price)), true);
+    }
+
+    public static void tick(MinecraftServer server) {
+        for (Map.Entry<UUID, Integer> entry : new HashMap<>(distracted).entrySet()) {
+            if (entry.getValue() <= 1) {
+                Entity entity = world == null ? null : world.getEntity(entry.getKey());
+                if (entity != null) entity.setCustomName(Text.literal("§7Ученик 9 «Б»"));
+                distracted.remove(entry.getKey());
+            } else distracted.put(entry.getKey(), entry.getValue() - 1);
+        }
+        if (phase != Phase.ACTIVE || world == null) return;
+        elapsedTicks++;
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            PlayerState state = players.get(player.getUuid());
+            if (state == null || state.eliminated || state.finished) continue;
+            boolean away = horizontalDistance(player.getX(), player.getZ(), state.seatX, state.seatZ) > 1.8;
+            if (away) {
+                state.suspicion = Math.min(100, state.suspicion + 0.10);
+                if (state.warningTicks > 0) state.riskyAction = true;
+            } else {
+                state.suspicion = Math.max(0, state.suspicion - 0.06);
+            }
+            if (state.suspicion >= 70 && state.warningTicks == 0) {
+                state.warningTicks = 60;
+                approachTeacher(player);
+                player.sendMessage(Text.literal("§cУчитель рядом! Замри на 3 секунды."), false);
+            }
+            if (state.warningTicks > 0) {
+                if (state.riskyAction) { eliminate(player, state); continue; }
+                if (--state.warningTicks == 0) {
+                    state.suspicion = 45;
+                    player.sendMessage(Text.literal("§eУчитель отошёл."), true);
+                }
+            }
+            state.riskyAction = false;
+            if (elapsedTicks % 20 == 0) {
+                int bars = Math.max(0, Math.min(10, (int) (state.suspicion / 10)));
+                player.sendMessage(Text.literal("§cПодозрительность §8[" + "■".repeat(bars) + "§7" + "■".repeat(10 - bars) + "§8] §f" + (int) state.suspicion + "%"), true);
+            }
+        }
+        if (elapsedTicks >= ROUND_TICKS || everyoneDone()) endRound();
+    }
+
+    private static double horizontalDistance(double x, double z, double sx, double sz) {
+        double dx = x - sx, dz = z - sz;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    private static void approachTeacher(ServerPlayerEntity player) {
+        if (world == null) return;
+        for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class,
+                new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
+                v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
+            villager.refreshPositionAndAngles(player.getX() + 1.2, player.getY(), player.getZ(), player.getYaw() + 180, 0);
+            break;
+        }
+    }
+
+    private static void eliminate(ServerPlayerEntity player, PlayerState state) {
+        state.eliminated = true;
+        player.sendMessage(Text.literal("§4ТЕБЯ СПАЛИЛИ §8• §fТы выбыл. Жди товарищей в лобби."), false);
+        ClassMathMap.sendToLobby(world, player);
+    }
+
+    private static boolean everyoneDone() {
+        if (players.isEmpty()) return false;
+        for (PlayerState state : players.values()) if (!state.eliminated && !state.finished) return false;
+        return true;
+    }
+
+    private static void endRound() {
+        if (world == null) return;
+        phase = Phase.ENDED;
+        for (ServerPlayerEntity player : world.getPlayers()) {
+            PlayerState state = players.get(player.getUuid());
+            if (state != null && !state.eliminated) {
+                int earned = state.coinsEarned;
+                coins.put(player.getUuid(), coins.getOrDefault(player.getUuid(), 0) + earned);
+                player.sendMessage(Text.literal("§6Раунд окончен. Верных ответов: " + state.correct + ". Монеты: +" + earned + ". Нажми на изумрудный блок в лобби для нового раунда."), false);
+            }
+            ClassMathMap.sendToLobby(world, player);
+        }
+    }
+
+    private static final class PlayerState {
+        final double seatX, seatZ;
+        final Set<Integer> answered = new HashSet<>();
+        double suspicion;
+        int warningTicks, correct, coinsEarned;
+        boolean hasSheet, eliminated, finished, riskyAction, startedWithPhone;
+        PlayerState(double seatX, double seatZ) { this.seatX = seatX; this.seatZ = seatZ; }
+    }
+}

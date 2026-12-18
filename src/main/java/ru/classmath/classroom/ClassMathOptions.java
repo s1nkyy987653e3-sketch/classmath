@@ -6,6 +6,8 @@ public final class ClassMathOptions {
     public static int players = 2;
     public static int tasks = 20;
     public static int difficulty = 0;
+    public static boolean startRequested = false;
+    public static boolean inWorldSession = false;
     public static final String[] DIFFICULTIES = {"Лёгкая", "Обычная", "Сложная", "Экспертная"};
     private ClassMathOptions() { }
 

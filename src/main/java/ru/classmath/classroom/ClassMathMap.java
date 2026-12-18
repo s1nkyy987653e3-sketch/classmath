@@ -19,30 +19,42 @@ import net.minecraft.util.Identifier;
 public final class ClassMathMap {
     public static final int FLOOR_Y = 63;
     private static final int X_MIN = -16, X_MAX = 16, Z_MIN = -14, Z_MAX = 16;
-    private static boolean built;
+    private static final BlockPos MAP_MARKER = new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX);
 
     private ClassMathMap() { }
 
     public static void enter(ServerWorld world, ServerPlayerEntity player) {
-        if (!built && !world.getBlockState(new BlockPos(0, FLOOR_Y, 0)).isOf(Blocks.SMOOTH_STONE)) {
-            build(world);
-            built = true;
+        if (!ClassMathOptions.startRequested && !ClassMathOptions.inWorldSession) return;
+        if (!world.getBlockState(MAP_MARKER).isOf(Blocks.LODESTONE)) build(world);
+        ClassMathOptions.inWorldSession = true;
+        ClassMathOptions.startRequested = false;
+        if (ClassMathGame.phase() == ClassMathGame.Phase.ACTIVE || ClassMathGame.phase() == ClassMathGame.Phase.ENDED) {
+            sendToLobby(world, player);
+            player.sendMessage(Text.literal("§eРаунд уже идёт или завершён. Дождись следующего раунда."), false);
+            return;
         }
         int joined = world.getPlayers().size();
         int required = ClassMathOptions.coop ? ClassMathOptions.players : 1;
         if (joined < required) {
-            player.teleport(world, 27.5, FLOOR_Y + 1, 0.5, 180.0f, 0.0f);
-            player.sendMessage(Text.literal("§fОжидаем игроков §a" + joined + "§7/§f" + required), true);
+            for (ServerPlayerEntity waiting : world.getPlayers()) {
+                sendToLobby(world, waiting);
+                waiting.sendMessage(Text.literal("§fОжидаем игроков §a" + joined + "§7/§f" + required), true);
+            }
             return;
         }
         for (ServerPlayerEntity participant : world.getPlayers()) sendToSeat(world, participant);
+        ClassMathGame.begin(world);
     }
 
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
         int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
-        double[] xs = {-5.5, -1.8, 2.0, 5.5};
+        double[] xs = {-9.0, -7.0, -1.0, 1.0};
         player.teleport(world, xs[seat], FLOOR_Y + 1, 9.5, 180.0f, 0.0f);
         player.sendMessage(Text.literal("§aКабинет математики §7• §fместо " + (seat + 1)), true);
+    }
+
+    public static void sendToLobby(ServerWorld world, ServerPlayerEntity player) {
+        player.teleport(world, 27.5, FLOOR_Y + 1, 0.5, 180.0f, 0.0f);
     }
 
     private static void build(ServerWorld world) {
@@ -95,6 +107,8 @@ public final class ClassMathMap {
         for (int x = -2; x <= 2; x++) for (int z = Z_MAX + 1; z <= Z_MAX + 5; z++)
             world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.SMOOTH_STONE.getDefaultState(), Block.NOTIFY_ALL);
         buildLobby(world);
+        world.setBlockState(MAP_MARKER, Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
+        spawnTeacher(world, 0.5, FLOOR_Y + 1, -7.5);
         spawnStudent(world, -12.5, FLOOR_Y + 1, -7.5);
         spawnStudent(world, 12.5, FLOOR_Y + 1, 1.5);
         spawnStudent(world, -12.5, FLOOR_Y + 1, 8.5);
@@ -114,6 +128,9 @@ public final class ClassMathMap {
         }
         for (int x = 24; x <= 31; x++) for (int z = -5; z <= 5; z++)
             world.setBlockState(new BlockPos(x, FLOOR_Y + 5, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+        world.setBlockState(new BlockPos(29, FLOOR_Y + 1, 0), Blocks.EMERALD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, 1), Blocks.GOLD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -2), Blocks.LAPIS_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
     }
 
     private static void put(ServerWorld world, String id, int x, int y, int z, Direction facing) {
@@ -121,6 +138,17 @@ public final class ClassMathMap {
         BlockState state = block.getDefaultState();
         if (state.contains(Properties.HORIZONTAL_FACING)) state = state.with(Properties.HORIZONTAL_FACING, facing);
         world.setBlockState(new BlockPos(x, y, z), state, Block.NOTIFY_ALL);
+    }
+
+    private static void spawnTeacher(ServerWorld world, double x, double y, double z) {
+        VillagerEntity teacher = EntityType.VILLAGER.create(world);
+        if (teacher == null) return;
+        teacher.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
+        teacher.setAiDisabled(true);
+        teacher.setCustomName(Text.literal("§fУчитель математики"));
+        teacher.setCustomNameVisible(true);
+        teacher.setPersistent();
+        world.spawnEntity(teacher);
     }
 
     private static void spawnStudent(ServerWorld world, double x, double y, double z) {

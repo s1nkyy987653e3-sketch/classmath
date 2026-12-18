@@ -11,5 +11,8 @@
   "block.classmath.ceiling_light": "Потолочный светильник",
   "block.classmath.wall_clock": "Настенные часы",
   "block.classmath.potted_tree": "Дерево в горшке",
-  "block.classmath.paper_stack": "Стопка листов"
+  "block.classmath.paper_stack": "Стопка листов",
+  "item.classmath.phone": "Телефон",
+  "item.classmath.exam_sheet": "Пробник по математике",
+  "item.classmath.crumpled_paper": "Смятая бумажка"
 }

@@ -1,0 +1,47 @@
+package ru.classmath.classroom;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.Text;
+
+public final class ExamScreen extends Screen {
+    private final long seed;
+    private final int difficulty, total;
+    private final int question;
+
+    public ExamScreen(long seed, int difficulty, int total, int question) {
+        super(Text.literal("Пробник по математике"));
+        this.seed = seed;
+        this.difficulty = difficulty;
+        this.total = total;
+        this.question = question;
+    }
+
+    @Override protected void init() {
+        ClassMathProblem problem = ClassMathProblem.create(seed, question, difficulty);
+        for (int i = 0; i < 4; i++) {
+            final int choice = i;
+            int row = i / 2, col = i % 2;
+            addDrawableChild(ButtonWidget.builder(Text.literal((char) ('A' + i) + ".  " + problem.answers[i]), button -> {
+                ClassMathNetwork.sendAnswer(question, choice);
+                int next = question + 1;
+                ClassMathClientState.currentQuestion = next;
+                if (next < total) client.setScreen(new ExamScreen(seed, difficulty, total, next));
+                else client.setScreen(null);
+            }).dimensions(width / 2 - 154 + col * 156, height / 2 + 27 + row * 27, 150, 22).build());
+        }
+        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button -> close())
+                .dimensions(width / 2 - 50, height / 2 + 88, 100, 20).build());
+    }
+
+    @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
+        context.fill(width / 2 - 170, height / 2 - 70, width / 2 + 170, height / 2 + 118, 0xEE192420);
+        context.fill(width / 2 - 170, height / 2 - 70, width / 2 + 170, height / 2 - 67, 0xFF97B58D);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("ЗАДАНИЕ " + (question + 1) + " / " + total), width / 2, height / 2 - 54, 0xFFE9E4D6);
+        ClassMathProblem problem = ClassMathProblem.create(seed, question, difficulty);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal(problem.prompt), width / 2, height / 2 - 15, 0xFFFFFFFF);
+        super.render(context, mouseX, mouseY, delta);
+    }
+}
