@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
+    "facing=north": {
       "model": "classmath:block/student_desk"
+    },
+    "facing=east": {
+      "model": "classmath:block/student_desk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "classmath:block/student_desk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "classmath:block/student_desk",
+      "y": 270
     }
   }
 }

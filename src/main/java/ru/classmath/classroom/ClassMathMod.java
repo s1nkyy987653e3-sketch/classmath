@@ -2,28 +2,40 @@ package ru.classmath.classroom;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
-import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.HorizontalFacingBlock;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
-import net.minecraft.text.Text;
+import net.minecraft.state.StateManager;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.BlockView;
+import net.minecraft.block.ShapeContext;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.item.ItemPlacementContext;
+import net.minecraft.text.Text;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ClassMathMod implements ModInitializer {
     public static final String MOD_ID = "classmath";
     private static final List<Block> CLASSROOM_BLOCKS = new ArrayList<>();
+    private static final String[] DIRECTIONAL = {"student_desk", "student_chair", "teacher_desk", "teacher_chair"};
 
     @Override public void onInitialize() {
         for (String id : new String[]{"student_desk","student_chair","teacher_desk","teacher_chair","chalkboard","cabinet","bookshelf","display_screen","ceiling_light","wall_clock","potted_tree","paper_stack"}) {
-            Block block = Registry.register(Registries.BLOCK, new Identifier(MOD_ID, id),
-                    new Block(AbstractBlock.Settings.copy(Blocks.OAK_PLANKS).strength(1.5f)));
+            AbstractBlock.Settings settings = AbstractBlock.Settings.copy(Blocks.OAK_PLANKS).strength(1.5f).nonOpaque().noOcclusion();
+            Block block = isDirectional(id) ? new FacingFurnitureBlock(id, settings) : new Block(settings);
+            Registry.register(Registries.BLOCK, new Identifier(MOD_ID, id), block);
             Registry.register(Registries.ITEM, new Identifier(MOD_ID, id), new BlockItem(block, new Item.Settings()));
             CLASSROOM_BLOCKS.add(block);
         }
@@ -33,5 +45,47 @@ public class ClassMathMod implements ModInitializer {
                 .entries((context, entries) -> CLASSROOM_BLOCKS.forEach(entries::add))
                 .build();
         Registry.register(Registries.ITEM_GROUP, new Identifier(MOD_ID, "classroom"), group);
+    }
+
+    private static boolean isDirectional(String id) {
+        for (String candidate : DIRECTIONAL) if (candidate.equals(id)) return true;
+        return false;
+    }
+
+    private static final class FacingFurnitureBlock extends HorizontalFacingBlock {
+        private final VoxelShape shape;
+
+        FacingFurnitureBlock(String id, Settings settings) {
+            super(settings);
+            setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+            if (id.endsWith("desk")) {
+                // The table top is the actual obstruction; leave legroom open underneath.
+                shape = Block.createCuboidShape(0, 8, 0, 16, 10, 16);
+            } else {
+                // Seat, backrest and narrow legs rather than an invisible full-cube hitbox.
+                shape = VoxelShapes.union(Block.createCuboidShape(3, 7, 4, 13, 10, 13),
+                        Block.createCuboidShape(3, 9, 11, 13, 16, 13),
+                        Block.createCuboidShape(4, 0, 5, 5, 7, 6),
+                        Block.createCuboidShape(11, 0, 5, 12, 7, 6),
+                        Block.createCuboidShape(4, 0, 10, 5, 7, 11),
+                        Block.createCuboidShape(11, 0, 10, 12, 7, 11));
+            }
+        }
+
+        @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
+            builder.add(FACING);
+        }
+
+        @Override public BlockState getPlacementState(ItemPlacementContext context) {
+            return getDefaultState().with(FACING, context.getHorizontalPlayerFacing());
+        }
+
+        @Override public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+            return shape;
+        }
+
+        @Override public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+            return shape;
+        }
     }
 }
