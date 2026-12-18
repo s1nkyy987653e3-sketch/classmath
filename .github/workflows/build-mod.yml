@@ -19,7 +19,17 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build mod
-        run: gradle build --no-daemon
+        shell: bash
+        run: |
+          set +e
+          gradle build --no-daemon > build.log 2>&1
+          status=$?
+          if [ $status -ne 0 ]; then
+            grep -E 'error:|FAILURE:|What went wrong:|Could not find|Cannot find' build.log | tail -n 25 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -n 100 build.log
+            exit $status
+          fi
+          cat build.log
       - name: Stage versioned mod jar
         run: |
           MOD_VERSION=$(sed -n 's/^mod_version=//p' gradle.properties)
