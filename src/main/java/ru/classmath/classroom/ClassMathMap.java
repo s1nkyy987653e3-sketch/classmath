@@ -39,6 +39,7 @@ public final class ClassMathMap {
             for (ServerPlayerEntity waiting : world.getPlayers()) {
                 sendToLobby(world, waiting);
                 waiting.sendMessage(Text.literal("§fОжидаем игроков §a" + joined + "§7/§f" + required), true);
+                ClassMathNetwork.sendWaiting(waiting, joined, required);
             }
             return;
         }
@@ -89,7 +90,7 @@ public final class ClassMathMap {
         world.setBlockState(new BlockPos(-7, FLOOR_Y + 1, Z_MIN + 2), Blocks.BLACK_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
         world.setBlockState(new BlockPos(-7, FLOOR_Y + 2, Z_MIN + 2), Blocks.BLACK_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
         put(world, "teacher_desk", 0, FLOOR_Y + 1, Z_MIN + 5, Direction.SOUTH);
-        put(world, "teacher_chair", 0, FLOOR_Y + 1, Z_MIN + 7, Direction.NORTH);
+        put(world, "teacher_chair", 0, FLOOR_Y + 1, Z_MIN + 7, Direction.SOUTH);
         // Rows of paired student desks face the board; each oversized model spans a wider footprint.
         for (int row = 0; row < 4; row++) for (int col = 0; col < 3; col++) {
             int x = -10 + col * 8;

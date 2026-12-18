@@ -7,5 +7,7 @@ public final class ClassMathClientState {
     public static long worldSeed;
     public static int transitionTicks;
     public static String transitionText = "";
+    public static boolean waiting;
+    public static int waitingCount, waitingRequired;
     private ClassMathClientState() { }
 }

@@ -11,5 +11,5 @@ public final class ClassMathOptions {
     public static final String[] DIFFICULTIES = {"Лёгкая", "Обычная", "Сложная", "Экспертная"};
     private ClassMathOptions() { }
 
-    public static int requiredGrade() { return 3 + difficulty; }
+    public static int requiredPoints() { return 3 + difficulty; }
 }

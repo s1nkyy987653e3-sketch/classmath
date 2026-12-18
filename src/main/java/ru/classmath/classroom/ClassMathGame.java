@@ -135,9 +135,9 @@ public final class ClassMathGame {
             player.sendMessage(Text.literal("§cНеверно. Подозрительность немного выросла."), true);
             state.suspicion = Math.min(100, state.suspicion + 4);
         }
-        if (state.correct >= ClassMathOptions.requiredGrade()) {
+        if (state.correct >= ClassMathOptions.requiredPoints()) {
             state.finished = true;
-            player.sendMessage(Text.literal("§6Цель достигнута — оценка " + ClassMathOptions.requiredGrade() + ". Дождись конца раунда."), false);
+            player.sendMessage(Text.literal("§6Цель достигнута: " + ClassMathOptions.requiredPoints() + " баллов. Дождись конца раунда."), false);
         }
     }
 

@@ -11,6 +11,7 @@ public final class ClassMathNetwork {
     public static final Identifier CONFIG = new Identifier(ClassMathMod.MOD_ID, "config");
     public static final Identifier TRANSITION = new Identifier(ClassMathMod.MOD_ID, "transition");
     public static final Identifier SURRENDER = new Identifier(ClassMathMod.MOD_ID, "surrender");
+    public static final Identifier WAITING = new Identifier(ClassMathMod.MOD_ID, "waiting");
     private ClassMathNetwork() { }
 
     public static void registerServer() {
@@ -31,6 +32,13 @@ public final class ClassMathNetwork {
         buffer.writeVarInt(ClassMathOptions.players);
         buffer.writeLong(ClassMathGame.worldSeed());
         ServerPlayNetworking.send(player, CONFIG, buffer);
+    }
+
+    public static void sendWaiting(ServerPlayerEntity player, int joined, int required) {
+        PacketByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(joined);
+        buffer.writeVarInt(required);
+        ServerPlayNetworking.send(player, WAITING, buffer);
     }
 
     public static void sendTransition(ServerPlayerEntity player, String message) {
