@@ -22,9 +22,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: classmath-classroom-1.20.1
-          path: build/libs/*.jar
+          path: build/libs/classmath-classroom-[0-9]*.jar
       - name: Publish release for version tags
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/*\.jar
+          files: build/libs/classmath-classroom-[0-9]*.jar
