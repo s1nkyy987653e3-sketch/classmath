@@ -9,6 +9,7 @@ repositories {
     maven { url = 'https://maven.fabricmc.net/' }
     mavenCentral()
 }
+loom { accessWidenerPath = file('src/main/resources/classmath.accesswidener') }
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
