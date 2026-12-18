@@ -20,4 +20,4 @@
 
 Нужен JDK 17 и Gradle. Выполнить `gradle build`; готовый мод появится в `build/libs/`. Файл `build-mod.yml` собирает JAR в GitHub Actions (ручной запуск через **Actions → Build ClassMath mod → Run workflow**). При пуше тега вида `v0.1.0` workflow также создаёт GitHub Release с JAR.
 
-В текущем рабочем окружении Java/Gradle не установлены, поэтому JAR здесь не собран. После запуска сборки в Actions скачай артефакт `classmath-classroom-1.20.1` и положи JAR в папку `mods` вместе с Fabric Loader для Minecraft 1.20.1.
+В текущем рабочем окружении Java/Gradle не установлены, поэтому JAR здесь не собран. После запуска сборки в Actions скачай артефакт `classmath-classroom-1.20.1` и положи JAR в папку `mods` вместе с Fabric Loader и Fabric API для Minecraft 1.20.1.
