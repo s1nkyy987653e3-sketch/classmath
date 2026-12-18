@@ -30,6 +30,7 @@ public final class ClassMathGame {
     private ClassMathGame() { }
 
     public static Phase phase() { return phase; }
+    public static long worldSeed() { return world == null ? 0L : world.getSeed(); }
 
     public static void resetServerState() {
         phase = Phase.WAITING;

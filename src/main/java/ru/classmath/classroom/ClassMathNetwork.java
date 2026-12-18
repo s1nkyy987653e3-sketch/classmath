@@ -25,6 +25,7 @@ public final class ClassMathNetwork {
         buffer.writeVarInt(ClassMathOptions.difficulty);
         buffer.writeBoolean(ClassMathOptions.coop);
         buffer.writeVarInt(ClassMathOptions.players);
+        buffer.writeLong(ClassMathGame.worldSeed());
         ServerPlayNetworking.send(player, CONFIG, buffer);
     }
 
