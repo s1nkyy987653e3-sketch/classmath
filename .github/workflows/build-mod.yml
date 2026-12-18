@@ -2,6 +2,7 @@ name: Build ClassMath mod
 on:
   workflow_dispatch:
   push:
+    branches: ['arena/6b3c1b92-classmath']
     tags: ['v*']
 permissions:
   contents: write
@@ -19,12 +20,17 @@ jobs:
           gradle-version: '8.7'
       - name: Build mod
         run: gradle build --no-daemon
+      - name: Stage versioned mod jar
+        run: |
+          MOD_VERSION=$(sed -n 's/^mod_version=//p' gradle.properties)
+          mkdir -p build/release
+          cp "build/libs/classmath-classroom-${MOD_VERSION}.jar" build/release/
       - uses: actions/upload-artifact@v4
         with:
           name: classmath-classroom-1.20.1
-          path: build/libs/classmath-classroom-0.1.0.jar
+          path: build/release/*.jar
       - name: Publish release for version tags
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: build/libs/classmath-classroom-0.1.0.jar
+          files: build/release/*.jar

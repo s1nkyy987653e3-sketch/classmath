@@ -1,6 +1,7 @@
 package ru.classmath.classroom;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -45,6 +46,8 @@ public class ClassMathMod implements ModInitializer {
                 .entries((context, entries) -> CLASSROOM_BLOCKS.forEach(entries::add))
                 .build();
         Registry.register(Registries.ITEM_GROUP, new Identifier(MOD_ID, "classroom"), group);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                server.execute(() -> ClassMathMap.enter(server.getOverworld(), handler.player)));
     }
 
     private static boolean isDirectional(String id) {
