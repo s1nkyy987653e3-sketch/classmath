@@ -52,11 +52,6 @@ public final class ClassMathSetupScreen extends Screen {
         refreshLabels();
     }
 
-    @Override public void close() {
-        ClassMathOptions.startRequested = false;
-        super.close();
-    }
-
     private Text modeText() { return Text.literal("Режим: " + (ClassMathOptions.coop ? "КООП" : "СОЛО")); }
     private Text playersText() { return Text.literal("Игроков в коопе: " + ClassMathOptions.players + " (2–4)"); }
     private Text tasksText() { return Text.literal("Заданий: " + ClassMathOptions.tasks + " (10–100)"); }
