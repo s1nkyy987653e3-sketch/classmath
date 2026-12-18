@@ -44,9 +44,17 @@ public final class ClassMathSetupScreen extends Screen {
             ClassMathOptions.startRequested = true;
             client.setScreen(new SelectWorldScreen(this));
         }).dimensions(cx - 150, y + 126, 146, 24).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Назад"), button -> client.setScreen(parent))
+        addDrawableChild(ButtonWidget.builder(Text.literal("Назад"), button -> {
+            ClassMathOptions.startRequested = false;
+            client.setScreen(parent);
+        })
                 .dimensions(cx + 4, y + 126, 146, 24).build());
         refreshLabels();
+    }
+
+    @Override public void close() {
+        ClassMathOptions.startRequested = false;
+        super.close();
     }
 
     private Text modeText() { return Text.literal("Режим: " + (ClassMathOptions.coop ? "КООП" : "СОЛО")); }

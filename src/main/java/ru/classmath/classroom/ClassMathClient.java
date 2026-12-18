@@ -63,6 +63,7 @@ public final class ClassMathClient implements ClientModInitializer {
             long worldSeed = buffer.readLong();
             client.execute(() -> {
                 ClassMathClientState.worldSeed = worldSeed;
+                ClassMathClientState.currentQuestion = 0;
                 ClassMathClientState.waiting = false;
                 ClassMathClientState.tasks = tasks;
                 ClassMathClientState.difficulty = difficulty;

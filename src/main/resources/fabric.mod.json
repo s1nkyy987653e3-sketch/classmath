@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "classmath",
   "version": "${version}",
-  "name": "ClassMath: Classroom Models",
+  "name": "ClassMath — Пробник 9 «Б»",
   "description": "A Russian classroom-survival math game with custom furniture and an automatically built classroom.",
   "authors": ["ClassMath"],
   "contact": {},

@@ -69,6 +69,8 @@ public class ClassMathMod implements ModInitializer {
             ClassMathMap.enter(server.getOverworld(), handler.player);
             if (ClassMathOptions.inWorldSession) ClassMathGame.playerJoined(handler.player);
         }));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                server.execute(() -> ClassMathGame.playerDisconnected(handler.player, server)));
         ServerTickEvents.END_SERVER_TICK.register(ClassMathGame::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ClassMathOptions.startRequested = false;

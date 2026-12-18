@@ -31,8 +31,20 @@ public final class ExamScreen extends Screen {
                 else client.setScreen(null);
             }).dimensions(width / 2 - 154 + col * 156, height / 2 + 27 + row * 27, 150, 22).build());
         }
+        addDrawableChild(ButtonWidget.builder(Text.literal("← Лист"), button -> {
+            if (question > 0) {
+                ClassMathClientState.currentQuestion = question - 1;
+                client.setScreen(new ExamScreen(seed, difficulty, total, question - 1));
+            }
+        }).dimensions(width / 2 - 154, height / 2 + 88, 72, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button -> close())
-                .dimensions(width / 2 - 50, height / 2 + 88, 100, 20).build());
+                .dimensions(width / 2 - 48, height / 2 + 88, 96, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Лист →"), button -> {
+            if (question + 1 < total) {
+                ClassMathClientState.currentQuestion = question + 1;
+                client.setScreen(new ExamScreen(seed, difficulty, total, question + 1));
+            }
+        }).dimensions(width / 2 + 82, height / 2 + 88, 72, 20).build());
     }
 
     @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {

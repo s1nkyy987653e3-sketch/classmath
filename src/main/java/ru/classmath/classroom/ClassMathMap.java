@@ -4,6 +4,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -19,12 +20,14 @@ import net.minecraft.util.Identifier;
 public final class ClassMathMap {
     public static final int FLOOR_Y = 63;
     private static final int X_MIN = -16, X_MAX = 16, Z_MIN = -14, Z_MAX = 16;
+    private static final int LOBBY_X_MIN = 21, LOBBY_X_MAX = 34, LOBBY_Z_MIN = -14, LOBBY_Z_MAX = 0;
     private static final BlockPos MAP_MARKER = new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX);
 
     private ClassMathMap() { }
 
     public static void enter(ServerWorld world, ServerPlayerEntity player) {
         if (!ClassMathOptions.startRequested && !ClassMathOptions.inWorldSession) return;
+        ClassMathNetwork.sendTransition(player, "ЗАГРУЗКА КЛАССА");
         if (!world.getBlockState(MAP_MARKER).isOf(Blocks.LODESTONE)) build(world);
         ClassMathOptions.inWorldSession = true;
         ClassMathOptions.startRequested = false;
@@ -54,11 +57,13 @@ public final class ClassMathMap {
         int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
         double[] xs = {-9.0, -7.0, -1.0, 1.0};
         player.teleport(world, xs[seat], FLOOR_Y + 1, 9.5, 180.0f, 0.0f);
+        player.setPose(EntityPose.SITTING);
         player.sendMessage(Text.literal("§aКабинет математики §7• §fместо " + (seat + 1)), true);
     }
 
     public static void sendToLobby(ServerWorld world, ServerPlayerEntity player) {
-        player.teleport(world, 27.5, FLOOR_Y + 1, 0.5, 180.0f, 0.0f);
+        player.teleport(world, 27.5, FLOOR_Y + 1, -7.5, 90.0f, 0.0f);
+        player.setPose(EntityPose.STANDING);
     }
 
     private static void build(ServerWorld world) {
@@ -67,6 +72,8 @@ public final class ClassMathMap {
         BlockState greenWall = Blocks.GREEN_TERRACOTTA.getDefaultState();
         BlockState ceiling = Blocks.QUARTZ_BLOCK.getDefaultState();
         for (int x = X_MIN; x <= X_MAX; x++) for (int z = Z_MIN; z <= Z_MAX; z++) {
+            for (int y = FLOOR_Y + 1; y < FLOOR_Y + 7; y++)
+                world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
             world.setBlockState(new BlockPos(x, FLOOR_Y, z), floor, Block.NOTIFY_ALL);
             world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), ceiling, Block.NOTIFY_ALL);
         }
@@ -104,12 +111,6 @@ public final class ClassMathMap {
         for (int x = -11; x <= 11; x += 7) for (int z = -8; z <= 8; z += 8)
             put(world, "ceiling_light", x, FLOOR_Y + 6, z, Direction.NORTH);
         put(world, "wall_clock", 12, FLOOR_Y + 4, Z_MIN + 1, Direction.NORTH);
-        // Entry opening on the rear wall.
-        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) for (int x = -1; x <= 1; x++)
-            world.setBlockState(new BlockPos(x, y, Z_MAX), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
-        // Give the world a simple clear approach; the map is deliberately self-contained.
-        for (int x = -2; x <= 2; x++) for (int z = Z_MAX + 1; z <= Z_MAX + 5; z++)
-            world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.SMOOTH_STONE.getDefaultState(), Block.NOTIFY_ALL);
         buildLobby(world);
         buildLobbyCorridor(world);
         world.setBlockState(MAP_MARKER, Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
@@ -120,36 +121,40 @@ public final class ClassMathMap {
     }
 
     private static void buildLobby(ServerWorld world) {
-        for (int x = 21; x <= 34; x++) for (int z = -7; z <= 7; z++) {
+        for (int x = LOBBY_X_MIN; x <= LOBBY_X_MAX; x++) for (int z = LOBBY_Z_MIN; z <= LOBBY_Z_MAX; z++) {
+            for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++)
+                world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
             world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
-            if (x == 21 || x == 34 || z == -7 || z == 7) {
-                world.setBlockState(new BlockPos(x, FLOOR_Y + 1, z), Blocks.GREEN_TERRACOTTA.getDefaultState(), Block.NOTIFY_ALL);
-                world.setBlockState(new BlockPos(x, FLOOR_Y + 2, z), Blocks.WHITE_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
+            if (x == LOBBY_X_MIN || x == LOBBY_X_MAX || z == LOBBY_Z_MIN || z == LOBBY_Z_MAX) {
+                for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++)
+                    world.setBlockState(new BlockPos(x, y, z), y == FLOOR_Y + 1 ? Blocks.GREEN_TERRACOTTA.getDefaultState() : Blocks.WHITE_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
             }
         }
         for (int x = 23; x <= 32; x += 3) {
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -6), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_ALL);
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, 6), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -13), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -1), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_ALL);
         }
-        for (int x = 24; x <= 31; x++) for (int z = -5; z <= 5; z++)
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 5, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
-        world.setBlockState(new BlockPos(29, FLOOR_Y + 1, 0), Blocks.EMERALD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
-        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, 1), Blocks.GOLD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
-        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -2), Blocks.LAPIS_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+        for (int x = LOBBY_X_MIN; x <= LOBBY_X_MAX; x++) for (int z = LOBBY_Z_MIN; z <= LOBBY_Z_MAX; z++)
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+        world.setBlockState(new BlockPos(29, FLOOR_Y + 1, -7), Blocks.EMERALD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -6), Blocks.GOLD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -9), Blocks.LAPIS_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
     }
 
     private static void buildLobbyCorridor(ServerWorld world) {
-        for (int z = -2; z <= 2; z++) for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++)
+        for (int z = -12; z <= -8; z++) for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++)
             world.setBlockState(new BlockPos(X_MAX, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
-        for (int x = X_MAX; x <= 21; x++) for (int z = -2; z <= 2; z++) {
+        for (int x = X_MAX; x <= LOBBY_X_MIN; x++) for (int z = -12; z <= -8; z++) {
             world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.LIGHT_GRAY_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
-            for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
-                boolean side = (z == -2 || z == 2) && x != X_MAX && x != 21;
+            for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++) {
+                boolean side = (z == -12 || z == -8) && x != X_MAX && x != LOBBY_X_MIN;
                 world.setBlockState(new BlockPos(x, y, z), side ? Blocks.WHITE_CONCRETE.getDefaultState() : Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
             }
         }
+        for (int x = X_MAX; x <= LOBBY_X_MIN; x++) for (int z = -12; z <= -8; z++)
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
         for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++)
-            world.setBlockState(new BlockPos(21, y, 0), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(LOBBY_X_MIN, y, -10), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
     }
 
     private static void put(ServerWorld world, String id, int x, int y, int z, Direction facing) {
@@ -162,7 +167,7 @@ public final class ClassMathMap {
     private static void spawnTeacher(ServerWorld world, double x, double y, double z) {
         VillagerEntity teacher = EntityType.VILLAGER.create(world);
         if (teacher == null) return;
-        teacher.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
+        teacher.refreshPositionAndAngles(x, y, z, 0.0f, 0.0f);
         teacher.setAiDisabled(true);
         teacher.setCustomName(Text.literal("§fУчитель математики"));
         teacher.setCustomNameVisible(true);

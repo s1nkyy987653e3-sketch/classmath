@@ -77,6 +77,20 @@ public final class ClassMathGame {
         player.sendMessage(Text.literal("§6Монеты: " + coins.get(player.getUuid())), true);
     }
 
+    public static void playerDisconnected(ServerPlayerEntity player, MinecraftServer server) {
+        PlayerState state = players.get(player.getUuid());
+        if (phase == Phase.ACTIVE && state != null && !state.eliminated && !state.finished) {
+            state.eliminated = true;
+            transitioning.remove(player.getUuid());
+        }
+        if (phase == Phase.WAITING && ClassMathOptions.inWorldSession) {
+            int joined = world == null ? 0 : world.getPlayers().size();
+            int required = ClassMathOptions.coop ? ClassMathOptions.players : 1;
+            if (world != null) for (ServerPlayerEntity waiting : world.getPlayers())
+                ClassMathNetwork.sendWaiting(waiting, joined, required);
+        }
+    }
+
     public static void surrender(ServerPlayerEntity player) {
         if (phase != Phase.ACTIVE || !players.containsKey(player.getUuid())) return;
         PlayerState state = players.get(player.getUuid());
@@ -104,11 +118,11 @@ public final class ClassMathGame {
 
     public static void surrenderToLobby(ServerPlayerEntity player) {
         PlayerState state = players.get(player.getUuid());
-        if (phase != Phase.ACTIVE || state == null || state.eliminated || state.finished) {
+        if (phase != Phase.ACTIVE || state == null || state.eliminated || transitioning.containsKey(player.getUuid())) {
             player.sendMessage(Text.literal("§7Сейчас сдаться нельзя."), true);
             return;
         }
-        state.eliminated = true;
+        if (!state.finished) state.eliminated = true;
         transitioning.put(player.getUuid(), 20);
         ClassMathNetwork.sendTransition(player, "СДАЧА • ВОЗВРАЩЕНИЕ В ЛОББИ");
         player.sendMessage(Text.literal("§eТы сдался и ждёшь остальных в лобби."), false);
@@ -165,16 +179,16 @@ public final class ClassMathGame {
     }
 
     public static void interactLobby(ServerPlayerEntity player, BlockPos pos, ServerWorld serverWorld) {
-        if (pos.equals(new BlockPos(29, ClassMathMap.FLOOR_Y + 1, 0))) {
+        if (pos.equals(new BlockPos(29, ClassMathMap.FLOOR_Y + 1, -7))) {
             if (phase == Phase.ENDED) {
                 for (ServerPlayerEntity member : serverWorld.getPlayers()) ClassMathMap.sendToLobby(serverWorld, member);
                 begin(serverWorld);
             } else if (phase == Phase.WAITING) {
                 player.sendMessage(Text.literal("§eРаунд начнётся, когда соберётся нужное число игроков."), true);
             }
-        } else if (phase != Phase.ACTIVE && pos.equals(new BlockPos(32, ClassMathMap.FLOOR_Y + 1, 1))) {
+        } else if (phase != Phase.ACTIVE && pos.equals(new BlockPos(32, ClassMathMap.FLOOR_Y + 1, -6))) {
             purchase(player, ClassMathItems.PHONE, 30, "телефон");
-        } else if (phase != Phase.ACTIVE && pos.equals(new BlockPos(32, ClassMathMap.FLOOR_Y + 1, -2))) {
+        } else if (phase != Phase.ACTIVE && pos.equals(new BlockPos(32, ClassMathMap.FLOOR_Y + 1, -9))) {
             purchase(player, ClassMathItems.CRUMPLED_PAPER, 5, "смятую бумажку");
         }
     }
@@ -220,9 +234,11 @@ public final class ClassMathGame {
             if (state == null || state.eliminated || state.finished) continue;
             boolean away = horizontalDistance(player.getX(), player.getZ(), state.seatX, state.seatZ) > 1.8;
             if (away) {
+                player.setPose(net.minecraft.entity.EntityPose.STANDING);
                 state.suspicion = Math.min(100, state.suspicion + 0.10);
                 if (state.warningTicks > 0) state.riskyAction = true;
             } else {
+                player.setPose(net.minecraft.entity.EntityPose.SITTING);
                 state.suspicion = Math.max(0, state.suspicion - 0.06);
             }
             if (state.suspicion >= 70 && state.warningTicks == 0) {
@@ -241,7 +257,9 @@ public final class ClassMathGame {
             state.riskyAction = false;
             if (elapsedTicks % 20 == 0) {
                 int bars = Math.max(0, Math.min(10, (int) (state.suspicion / 10)));
-                player.sendMessage(Text.literal("§cПодозрительность §8[" + "■".repeat(bars) + "§7" + "■".repeat(10 - bars) + "§8] §f" + (int) state.suspicion + "%"), true);
+                int seconds = Math.max(0, (ROUND_TICKS - elapsedTicks) / 20);
+                String timer = String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
+                player.sendMessage(Text.literal("§cПодозрительность §8[" + "■".repeat(bars) + "§7" + "■".repeat(10 - bars) + "§8] §f" + (int) state.suspicion + "% §8• §f" + timer), true);
             }
         }
         if ((elapsedTicks >= ROUND_TICKS || everyoneDone()) && transitioning.isEmpty()) endRound();
