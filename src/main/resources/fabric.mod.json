@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "classmath",
+  "version": "${version}",
+  "name": "ClassMath: Classroom Models",
+  "description": "Voxel-art furniture and props inspired by the reference classroom.",
+  "authors": ["ClassMath"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": { "main": ["ru.classmath.classroom.ClassMathMod"] },
+  "depends": { "fabricloader": ">=0.14.21", "minecraft": "~1.20.1", "java": ">=17" }
+}

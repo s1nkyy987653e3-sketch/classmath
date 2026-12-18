@@ -1,0 +1,15 @@
+{
+  "itemGroup.classmath.classroom": "Кабинет математики",
+  "block.classmath.student_desk": "Ученическая парта",
+  "block.classmath.student_chair": "Ученический стул",
+  "block.classmath.teacher_desk": "Стол учителя",
+  "block.classmath.teacher_chair": "Стул учителя",
+  "block.classmath.chalkboard": "Школьная доска",
+  "block.classmath.cabinet": "Шкаф",
+  "block.classmath.bookshelf": "Стеллаж с книгами",
+  "block.classmath.display_screen": "Экран",
+  "block.classmath.ceiling_light": "Потолочный светильник",
+  "block.classmath.wall_clock": "Настенные часы",
+  "block.classmath.potted_tree": "Дерево в горшке",
+  "block.classmath.paper_stack": "Стопка листов"
+}
