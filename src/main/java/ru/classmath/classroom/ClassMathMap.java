@@ -42,8 +42,11 @@ public final class ClassMathMap {
             }
             return;
         }
-        for (ServerPlayerEntity participant : world.getPlayers()) sendToSeat(world, participant);
         ClassMathGame.begin(world);
+    }
+
+    public static void sendParticipantsToSeats(ServerWorld world) {
+        for (ServerPlayerEntity participant : world.getPlayers()) sendToSeat(world, participant);
     }
 
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
@@ -107,6 +110,7 @@ public final class ClassMathMap {
         for (int x = -2; x <= 2; x++) for (int z = Z_MAX + 1; z <= Z_MAX + 5; z++)
             world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.SMOOTH_STONE.getDefaultState(), Block.NOTIFY_ALL);
         buildLobby(world);
+        buildLobbyCorridor(world);
         world.setBlockState(MAP_MARKER, Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
         spawnTeacher(world, 0.5, FLOOR_Y + 1, -7.5);
         spawnStudent(world, -12.5, FLOOR_Y + 1, -7.5);
@@ -131,6 +135,20 @@ public final class ClassMathMap {
         world.setBlockState(new BlockPos(29, FLOOR_Y + 1, 0), Blocks.EMERALD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
         world.setBlockState(new BlockPos(32, FLOOR_Y + 1, 1), Blocks.GOLD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
         world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -2), Blocks.LAPIS_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+    }
+
+    private static void buildLobbyCorridor(ServerWorld world) {
+        for (int z = -2; z <= 2; z++) for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++)
+            world.setBlockState(new BlockPos(X_MAX, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+        for (int x = X_MAX; x <= 21; x++) for (int z = -2; z <= 2; z++) {
+            world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.LIGHT_GRAY_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
+            for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) {
+                boolean side = (z == -2 || z == 2) && x != X_MAX && x != 21;
+                world.setBlockState(new BlockPos(x, y, z), side ? Blocks.WHITE_CONCRETE.getDefaultState() : Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            }
+        }
+        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++)
+            world.setBlockState(new BlockPos(21, y, 0), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
     }
 
     private static void put(ServerWorld world, String id, int x, int y, int z, Direction facing) {

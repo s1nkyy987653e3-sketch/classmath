@@ -9,6 +9,8 @@ import net.minecraft.network.PacketByteBuf;
 public final class ClassMathNetwork {
     public static final Identifier ANSWER = new Identifier(ClassMathMod.MOD_ID, "answer");
     public static final Identifier CONFIG = new Identifier(ClassMathMod.MOD_ID, "config");
+    public static final Identifier TRANSITION = new Identifier(ClassMathMod.MOD_ID, "transition");
+    public static final Identifier SURRENDER = new Identifier(ClassMathMod.MOD_ID, "surrender");
     private ClassMathNetwork() { }
 
     public static void registerServer() {
@@ -17,6 +19,8 @@ public final class ClassMathNetwork {
             int answer = buf.readVarInt();
             server.execute(() -> ClassMathGame.submitAnswer(player, question, answer));
         });
+        ServerPlayNetworking.registerGlobalReceiver(SURRENDER, (server, player, handler, buf, responseSender) ->
+                server.execute(() -> ClassMathGame.surrenderToLobby(player)));
     }
 
     public static void sendOptions(ServerPlayerEntity player) {
@@ -29,11 +33,10 @@ public final class ClassMathNetwork {
         ServerPlayNetworking.send(player, CONFIG, buffer);
     }
 
-    public static void sendAnswer(int question, int answer) {
+    public static void sendTransition(ServerPlayerEntity player, String message) {
         PacketByteBuf buffer = PacketByteBufs.create();
-        buffer.writeVarInt(question);
-        buffer.writeVarInt(answer);
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(ANSWER, buffer);
+        buffer.writeString(message, 80);
+        ServerPlayNetworking.send(player, TRANSITION, buffer);
     }
 
     public static void surrender(ServerPlayerEntity player) {

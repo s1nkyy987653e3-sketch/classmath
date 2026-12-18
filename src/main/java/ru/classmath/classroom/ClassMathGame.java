@@ -2,6 +2,7 @@ package ru.classmath.classroom;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -26,6 +27,7 @@ public final class ClassMathGame {
     private static final Map<UUID, PlayerState> players = new HashMap<>();
     private static final Map<UUID, Integer> coins = new HashMap<>();
     private static final Map<UUID, Integer> distracted = new HashMap<>();
+    private static final Map<UUID, Integer> transitioning = new HashMap<>();
 
     private ClassMathGame() { }
 
@@ -38,6 +40,7 @@ public final class ClassMathGame {
         elapsedTicks = 0;
         players.clear();
         distracted.clear();
+        transitioning.clear();
     }
 
     public static void begin(ServerWorld currentWorld) {
@@ -45,7 +48,9 @@ public final class ClassMathGame {
         world = currentWorld;
         phase = Phase.ACTIVE;
         elapsedTicks = 0;
+        transitioning.clear();
         players.clear();
+        ClassMathMap.sendParticipantsToSeats(world);
         int index = 0;
         double[] seatX = {-9.0, -7.0, -1.0, 1.0};
         for (ServerPlayerEntity player : world.getPlayers()) {
@@ -97,6 +102,18 @@ public final class ClassMathGame {
         player.sendMessage(Text.literal("§aТелефон сдан. Листок появился — открой его из инвентаря."), false);
     }
 
+    public static void surrenderToLobby(ServerPlayerEntity player) {
+        PlayerState state = players.get(player.getUuid());
+        if (phase != Phase.ACTIVE || state == null || state.eliminated || state.finished) {
+            player.sendMessage(Text.literal("§7Сейчас сдаться нельзя."), true);
+            return;
+        }
+        state.eliminated = true;
+        transitioning.put(player.getUuid(), 20);
+        ClassMathNetwork.sendTransition(player, "СДАЧА • ВОЗВРАЩЕНИЕ В ЛОББИ");
+        player.sendMessage(Text.literal("§eТы сдался и ждёшь остальных в лобби."), false);
+    }
+
     public static void usedPhone(ServerPlayerEntity player) {
         PlayerState state = players.get(player.getUuid());
         if (phase != Phase.ACTIVE || state == null) return;
@@ -140,6 +157,9 @@ public final class ClassMathGame {
         int answer = ClassMathProblem.create(world.getSeed(), question, ClassMathOptions.difficulty).correct;
         String[] letters = {"A", "B", "C", "D"};
         student.setCustomName(Text.literal("Ученик отвлёкся"));
+        student.setCustomNameVisible(true);
+        student.setHeadYaw(student.getYaw() + 180.0f);
+        world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, student.getX(), student.getY() + 2.0, student.getZ(), 8, 0.35, 0.35, 0.35, 0.02);
         distracted.put(student.getUuid(), 5 * 20);
         player.sendMessage(Text.literal("§dУченик отвлёкся на 5 секунд. Подсмотрен ответ " + (question + 1) + ": " + letters[answer]), false);
     }
@@ -174,12 +194,24 @@ public final class ClassMathGame {
     }
 
     public static void tick(MinecraftServer server) {
+        for (Map.Entry<UUID, Integer> entry : new HashMap<>(transitioning).entrySet()) {
+            if (entry.getValue() <= 1) {
+                if (world != null) for (ServerPlayerEntity player : world.getPlayers())
+                    if (player.getUuid().equals(entry.getKey())) { ClassMathMap.sendToLobby(world, player); break; }
+                transitioning.remove(entry.getKey());
+            } else transitioning.put(entry.getKey(), entry.getValue() - 1);
+        }
         for (Map.Entry<UUID, Integer> entry : new HashMap<>(distracted).entrySet()) {
             if (entry.getValue() <= 1) {
                 Entity entity = world == null ? null : world.getEntity(entry.getKey());
-                if (entity != null) entity.setCustomName(Text.literal("§7Ученик 9 «Б»"));
+                if (entity != null) { entity.setCustomName(Text.literal("§7Ученик 9 «Б»")); entity.setCustomNameVisible(false); }
                 distracted.remove(entry.getKey());
-            } else distracted.put(entry.getKey(), entry.getValue() - 1);
+            } else {
+                Entity entity = world == null ? null : world.getEntity(entry.getKey());
+                if (entry.getValue() % 20 == 0 && entity instanceof VillagerEntity student)
+                    world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, student.getX(), student.getY() + 2.0, student.getZ(), 8, 0.35, 0.35, 0.35, 0.02);
+                distracted.put(entry.getKey(), entry.getValue() - 1);
+            }
         }
         if (phase != Phase.ACTIVE || world == null) return;
         elapsedTicks++;
@@ -202,6 +234,7 @@ public final class ClassMathGame {
                 if (state.riskyAction) { eliminate(player, state); continue; }
                 if (--state.warningTicks == 0) {
                     state.suspicion = 45;
+                    teacherRetreat();
                     player.sendMessage(Text.literal("§eУчитель отошёл."), true);
                 }
             }
@@ -211,7 +244,7 @@ public final class ClassMathGame {
                 player.sendMessage(Text.literal("§cПодозрительность §8[" + "■".repeat(bars) + "§7" + "■".repeat(10 - bars) + "§8] §f" + (int) state.suspicion + "%"), true);
             }
         }
-        if (elapsedTicks >= ROUND_TICKS || everyoneDone()) endRound();
+        if ((elapsedTicks >= ROUND_TICKS || everyoneDone()) && transitioning.isEmpty()) endRound();
     }
 
     private static double horizontalDistance(double x, double z, double sx, double sz) {
@@ -224,15 +257,28 @@ public final class ClassMathGame {
         for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class,
                 new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
-            villager.refreshPositionAndAngles(player.getX() + 1.2, player.getY(), player.getZ(), player.getYaw() + 180, 0);
+            villager.setAiDisabled(false);
+            villager.getNavigation().startMovingTo(player, 1.15);
+            break;
+        }
+    }
+
+    private static void teacherRetreat() {
+        if (world == null) return;
+        for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class,
+                new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
+                v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
+            villager.setAiDisabled(false);
+            villager.getNavigation().startMovingTo(0.5, ClassMathMap.FLOOR_Y + 1, -7.5, 1.0);
             break;
         }
     }
 
     private static void eliminate(ServerPlayerEntity player, PlayerState state) {
         state.eliminated = true;
+        transitioning.put(player.getUuid(), 20);
+        ClassMathNetwork.sendTransition(player, "ТЕБЯ СПАЛИЛИ");
         player.sendMessage(Text.literal("§4ТЕБЯ СПАЛИЛИ §8• §fТы выбыл. Жди товарищей в лобби."), false);
-        ClassMathMap.sendToLobby(world, player);
     }
 
     private static boolean everyoneDone() {

@@ -24,7 +24,7 @@ public final class ExamScreen extends Screen {
             final int choice = i;
             int row = i / 2, col = i % 2;
             addDrawableChild(ButtonWidget.builder(Text.literal((char) ('A' + i) + ".  " + problem.answers[i]), button -> {
-                ClassMathNetwork.sendAnswer(question, choice);
+                ClassMathClientNetwork.sendAnswer(question, choice);
                 int next = question + 1;
                 ClassMathClientState.currentQuestion = next;
                 if (next < total) client.setScreen(new ExamScreen(seed, difficulty, total, next));

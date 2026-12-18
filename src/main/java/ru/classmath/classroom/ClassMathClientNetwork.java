@@ -1,0 +1,18 @@
+package ru.classmath.classroom;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+
+/** Client-only outbound packets; kept separate so the common initializer stays dedicated-server safe. */
+public final class ClassMathClientNetwork {
+    private ClassMathClientNetwork() { }
+    public static void sendAnswer(int question, int answer) {
+        var buffer = PacketByteBufs.create();
+        buffer.writeVarInt(question);
+        buffer.writeVarInt(answer);
+        ClientPlayNetworking.send(ClassMathNetwork.ANSWER, buffer);
+    }
+    public static void sendSurrender() {
+        ClientPlayNetworking.send(ClassMathNetwork.SURRENDER, PacketByteBufs.empty());
+    }
+}
