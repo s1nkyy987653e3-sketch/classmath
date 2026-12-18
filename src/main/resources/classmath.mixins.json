@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ru.classmath.classroom.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["TitleScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
