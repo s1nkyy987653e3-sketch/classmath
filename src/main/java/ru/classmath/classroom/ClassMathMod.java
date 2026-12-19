@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -13,7 +14,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.HorizontalFacingBlock;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
@@ -66,6 +66,7 @@ public class ClassMathMod implements ModInitializer {
                 }).build();
         Registry.register(Registries.ITEM_GROUP, new Identifier(MOD_ID, "classroom"), group);
 
+        FabricDefaultAttributeRegistry.register(ClassMathEntities.CLASSROOM_NPC, ClassMathNpcEntity.createAttributes());
         ClassMathNetwork.registerServer();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> {
             if (ClassMathOptions.inWorldSession) {
@@ -104,7 +105,7 @@ public class ClassMathMod implements ModInitializer {
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient || !(player instanceof ServerPlayerEntity serverPlayer)
                     || !player.getStackInHand(hand).isOf(ClassMathItems.CRUMPLED_PAPER)) return ActionResult.PASS;
-            if (entity instanceof VillagerEntity) {
+            if (entity instanceof ClassMathNpcEntity npc && !npc.isTeacher()) {
                 ClassMathGame.distractStudent(serverPlayer, entity);
                 return ActionResult.SUCCESS;
             }

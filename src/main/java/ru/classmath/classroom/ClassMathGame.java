@@ -1,7 +1,6 @@
 package ru.classmath.classroom;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
@@ -166,7 +165,7 @@ public final class ClassMathGame {
 
     public static void distractStudent(ServerPlayerEntity player, Entity entity) {
         PlayerState state = players.get(player.getUuid());
-        if (phase != Phase.ACTIVE || state == null || !(entity instanceof VillagerEntity student)) return;
+        if (phase != Phase.ACTIVE || state == null || !(entity instanceof ClassMathNpcEntity student) || student.isTeacher()) return;
         if (student.getCustomName() == null || !student.getCustomName().getString().contains("Ученик")) return;
         state.suspicion = Math.min(100, state.suspicion + 8);
         state.riskyAction = true;
@@ -231,7 +230,7 @@ public final class ClassMathGame {
                 distracted.remove(entry.getKey());
             } else {
                 Entity entity = world == null ? null : world.getEntity(entry.getKey());
-                if (entry.getValue() % 20 == 0 && entity instanceof VillagerEntity student)
+                if (entry.getValue() % 20 == 0 && entity instanceof ClassMathNpcEntity student)
                     world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, student.getX(), student.getY() + 2.0, student.getZ(), 8, 0.35, 0.35, 0.35, 0.02);
                 distracted.put(entry.getKey(), entry.getValue() - 1);
             }
@@ -281,9 +280,9 @@ public final class ClassMathGame {
 
     private static void approachTeacher(ServerPlayerEntity player) {
         if (world == null) return;
-        for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class,
+        for (ClassMathNpcEntity villager : world.getEntitiesByClass(ClassMathNpcEntity.class,
                 new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
-                v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
+                v -> v.isTeacher())) {
             ClassMathMap.releaseTeacherSeat(villager);
             villager.getNavigation().startMovingTo(player, 1.15);
             break;
@@ -292,9 +291,9 @@ public final class ClassMathGame {
 
     private static void teacherRetreat() {
         if (world == null) return;
-        for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class,
+        for (ClassMathNpcEntity villager : world.getEntitiesByClass(ClassMathNpcEntity.class,
                 new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
-                v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
+                v -> v.isTeacher())) {
             villager.setAiDisabled(false);
             villager.getNavigation().startMovingTo(0.5, ClassMathMap.FLOOR_Y + 1, -3.5, 1.0);
             ClassMathMap.teacherReturningToSeat();

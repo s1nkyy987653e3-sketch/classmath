@@ -9,7 +9,6 @@ import net.minecraft.entity.decoration.ArmorStandEntity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
@@ -110,7 +109,7 @@ public final class ClassMathMap {
     }
 
     private static void ensureTeacherSeated(ServerWorld world) {
-        for (VillagerEntity teacher : world.getEntitiesByClass(VillagerEntity.class,
+        for (ClassMathNpcEntity teacher : world.getEntitiesByClass(ClassMathNpcEntity.class,
                 new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
             seatTeacher(world, teacher);
@@ -118,7 +117,7 @@ public final class ClassMathMap {
         }
     }
 
-    private static void seatTeacher(ServerWorld world, VillagerEntity teacher) {
+    private static void seatTeacher(ServerWorld world, ClassMathNpcEntity teacher) {
         if (teacher.getVehicle() != null) return;
         teacherSeatAnchor = newSeatAnchor(world, 0.5, FLOOR_Y, -3.5);
         if (teacherSeatAnchor != null) {
@@ -128,7 +127,7 @@ public final class ClassMathMap {
         }
     }
 
-    public static void releaseTeacherSeat(VillagerEntity teacher) {
+    public static void releaseTeacherSeat(ClassMathNpcEntity teacher) {
         teacher.stopRiding();
         if (teacherSeatAnchor != null) teacherSeatAnchor.discard();
         teacherSeatAnchor = null;
@@ -137,7 +136,7 @@ public final class ClassMathMap {
 
     public static void tickTeacherReturn(ServerWorld world) {
         if (!teacherReturning) return;
-        for (VillagerEntity teacher : world.getEntitiesByClass(VillagerEntity.class,
+        for (ClassMathNpcEntity teacher : world.getEntitiesByClass(ClassMathNpcEntity.class,
                 new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
             if (teacher.squaredDistanceTo(0.5, FLOOR_Y + 1, -3.5) <= 2.25) {
@@ -257,8 +256,9 @@ public final class ClassMathMap {
     }
 
     private static void spawnTeacher(ServerWorld world, double x, double y, double z) {
-        VillagerEntity teacher = EntityType.VILLAGER.create(world);
+        ClassMathNpcEntity teacher = ClassMathEntities.CLASSROOM_NPC.create(world);
         if (teacher == null) return;
+        teacher.setTeacher(true);
         teacher.refreshPositionAndAngles(x, y, z, 0.0f, 0.0f);
         teacher.setAiDisabled(true);
         teacher.setCustomName(Text.literal("§fУчитель математики"));
@@ -269,8 +269,9 @@ public final class ClassMathMap {
     }
 
     private static void spawnStudent(ServerWorld world, double x, double y, double z) {
-        VillagerEntity student = EntityType.VILLAGER.create(world);
+        ClassMathNpcEntity student = ClassMathEntities.CLASSROOM_NPC.create(world);
         if (student == null) return;
+        student.setTeacher(false);
         student.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
         student.setAiDisabled(true);
         student.setCustomName(Text.literal("§7Ученик 9 «Б»"));

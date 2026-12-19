@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.MinecraftClient;
@@ -12,6 +13,7 @@ import net.minecraft.util.TypedActionResult;
 
 public final class ClassMathClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        EntityRendererRegistry.register(ClassMathEntities.CLASSROOM_NPC, ClassMathNpcRenderer::new);
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             if (ClassMathOptions.startRequested) {
                 ClassMathClientNetwork.startSession();
