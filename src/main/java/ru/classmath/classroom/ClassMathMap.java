@@ -84,6 +84,15 @@ public final class ClassMathMap {
         player.sendMessage(Text.literal("§aКабинет математики §7• §fместо " + (seat + 1)), true);
     }
 
+    public static void sitAtAssignedSeat(ServerWorld world, ServerPlayerEntity player) {
+        ArmorStandEntity anchor = seatAnchors.get(player.getUuid());
+        if (anchor == null || !anchor.isAlive()) return;
+        double dx = player.getX() - anchor.getX(), dz = player.getZ() - anchor.getZ();
+        if (dx * dx + dz * dz > 2.25) return;
+        if (player.getVehicle() != anchor) player.startRiding(anchor, true);
+        player.setPose(EntityPose.SITTING);
+    }
+
     public static void sendToLobby(ServerWorld world, ServerPlayerEntity player) {
         clearSeat(player.getUuid());
         player.stopRiding();

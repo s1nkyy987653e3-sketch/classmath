@@ -419,6 +419,7 @@ public final class ClassMathGame {
                 if (state.warningTicks > 0) state.riskyAction = true;
             } else {
                 state.returningToSeatTicks = 0;
+                ClassMathMap.sitAtAssignedSeat(world, player);
                 player.setPose(net.minecraft.entity.EntityPose.SITTING);
                 state.suspicion = Math.max(0, state.suspicion - (state.warningTicks > 0 ? 0.03 : 0.09));
             }
