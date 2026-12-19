@@ -218,7 +218,7 @@ public final class ClassMathMap {
         }
     }
 
-    private static BlockPos markerPos() { return new BlockPos(X_MAX, FLOOR_Y - 2, Z_MAX); }
+    private static BlockPos markerPos() { return new BlockPos(X_MAX - 1, FLOOR_Y - 1, Z_MAX); }
 
     private static int findExistingFloor(ServerWorld world) {
         int maxY = world.getTopY();
