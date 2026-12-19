@@ -431,7 +431,7 @@ public final class ClassMathMap {
         student.setStyle(spawnedStudentStyle % 6);
         student.setBehavior(spawnedStudentStyle % 4);
         spawnedStudentStyle++;
-        student.refreshPositionAndAngles(x, y, z, 0.0f, 0.0f);
+        student.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
         student.setAiDisabled(true);
         student.setCustomName(Text.literal("§7Ученик 9 «Б»"));
         student.setCustomNameVisible(false);
