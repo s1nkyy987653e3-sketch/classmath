@@ -2,7 +2,7 @@
 
 ClassMath — небольшой Fabric-мод с игровым сценарием школьного пробника по математике.
 
-Текущая версия разработки: **0.23.0**. Сборки доступны в [GitHub Releases](https://github.com/s1nkyy987653e3-sketch/classmath/releases).
+Текущая версия разработки: **0.24.0**. Сборки доступны в [GitHub Releases](https://github.com/s1nkyy987653e3-sketch/classmath/releases).
 
 ## Запуск
 

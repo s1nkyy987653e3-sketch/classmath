@@ -209,12 +209,12 @@ public final class ClassMathMap {
         }
     }
 
-    private static BlockPos markerPos() { return new BlockPos(X_MAX - 3, FLOOR_Y - 1, Z_MAX); }
+    private static BlockPos markerPos() { return new BlockPos(X_MAX - 4, FLOOR_Y - 1, Z_MAX); }
 
     private static int findExistingFloor(ServerWorld world) {
         int maxY = world.getTopY();
         // Current and recent markers first; the 0.19 marker sat one block lower than intended.
-        for (int x : new int[]{X_MAX - 3, X_MAX - 2, X_MAX - 1}) for (int y = 40; y < maxY; y++)
+        for (int x : new int[]{X_MAX - 4, X_MAX - 3, X_MAX - 2, X_MAX - 1}) for (int y = 40; y < maxY; y++)
             if (world.getBlockState(new BlockPos(x, y, Z_MAX)).isOf(Blocks.LODESTONE)) return y + 1;
         for (int y = maxY - 1; y >= 40; y--) {
             if (world.getBlockState(new BlockPos(X_MAX, y, Z_MAX)).isOf(Blocks.LODESTONE)) {
