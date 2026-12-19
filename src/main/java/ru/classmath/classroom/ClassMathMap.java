@@ -218,6 +218,8 @@ public final class ClassMathMap {
         int maxY = world.getTopY();
         for (int y = 40; y < maxY; y++)
             if (world.getBlockState(new BlockPos(X_MAX, y, Z_MAX)).isOf(Blocks.LODESTONE)) return y + 1;
+        // Migrate worlds created by the older 33x31-block map whose marker was at (16, 62, 16).
+        if (world.getBlockState(new BlockPos(16, 62, 16)).isOf(Blocks.LODESTONE)) return 63;
         return -1;
     }
 
