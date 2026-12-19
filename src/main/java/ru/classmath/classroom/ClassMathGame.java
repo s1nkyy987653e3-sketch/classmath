@@ -141,9 +141,14 @@ public final class ClassMathGame {
         }
         state.phoneUses++;
         ClassMathNetwork.sendPhoneUses(player, 1 - state.phoneUses);
-        state.suspicion = Math.min(100, state.suspicion + 18);
+        double teacherDistance = teacherDistance(player);
+        double exposure = teacherDistance < 5.0 ? 32 : teacherDistance < 10.0 ? 24 : 16;
+        PlayerState playerState = players.get(player.getUuid());
+        if (horizontalDistance(player.getX(), player.getZ(), playerState.seatX, playerState.seatZ) > 1.8) exposure += 8;
+        state.suspicion = Math.min(100, state.suspicion + exposure);
         state.riskyAction = true;
-        player.sendMessage(Text.literal("§cУчитель заметил движение телефона! Подозрительность " + (int) state.suspicion + "%"), true);
+        String notice = teacherDistance < 5.0 ? "Учитель прямо рядом! " : teacherDistance < 10.0 ? "Учитель может заметить экран. " : "Движение телефона замечено. ";
+        player.sendMessage(Text.literal("§c" + notice + "Подозрительность " + (int) state.suspicion + "%"), true);
     }
 
     public static void submitAnswer(ServerPlayerEntity player, int question, int selected) {
@@ -167,9 +172,22 @@ public final class ClassMathGame {
 
     public static void distractStudent(ServerPlayerEntity player, Entity entity) {
         PlayerState state = players.get(player.getUuid());
-        if (phase != Phase.ACTIVE || state == null || !(entity instanceof ClassMathNpcEntity student) || student.isTeacher()) return;
+        if (phase != Phase.ACTIVE || state == null || state.eliminated || state.finished
+                || !(entity instanceof ClassMathNpcEntity student) || student.isTeacher()) return;
         if (student.getCustomName() == null || !student.getCustomName().getString().contains("Ученик")) return;
-        state.suspicion = Math.min(100, state.suspicion + 8);
+        if (distracted.containsKey(student.getUuid())) {
+            player.sendMessage(Text.literal("§7Этот ученик уже отвлечён — подожди, пока он вернётся к работе."), true);
+            return;
+        }
+        boolean hasPaper = false;
+        for (int i = 0; i < player.getInventory().size(); i++)
+            if (player.getInventory().getStack(i).isOf(ClassMathItems.CRUMPLED_PAPER)) { hasPaper = true; break; }
+        if (!hasPaper) { player.sendMessage(Text.literal("§cНужна смятая бумажка."), true); return; }
+        double teacherDistance = teacherDistance(player);
+        int behavior = student.getBehavior();
+        int attentionRisk = behavior == 2 ? 16 : behavior == 1 ? 8 : 0;
+        int teacherRisk = teacherDistance < 5 ? 18 : teacherDistance < 10 ? 9 : 0;
+        state.suspicion = Math.min(100, state.suspicion + 7 + attentionRisk + teacherRisk);
         state.riskyAction = true;
         boolean removed = false;
         for (int i = 0; i < player.getInventory().size(); i++) {
@@ -248,13 +266,16 @@ public final class ClassMathGame {
             boolean grace = elapsedTicks < 100;
             if (away) {
                 player.setPose(net.minecraft.entity.EntityPose.STANDING);
-                if (!grace) state.suspicion = Math.min(100, state.suspicion + 0.10);
+                double distance = horizontalDistance(player.getX(), player.getZ(), state.seatX, state.seatZ);
+                double movement = Math.sqrt(player.getVelocity().x * player.getVelocity().x + player.getVelocity().z * player.getVelocity().z);
+                if (!grace) state.suspicion = Math.min(100, state.suspicion + (distance > 8 ? 0.16 : 0.08));
+                if (movement > 0.10) state.suspicion = Math.min(100, state.suspicion + 0.08);
                 if (sprinting) state.suspicion = Math.min(100, state.suspicion + 0.42);
                 if (airborne) state.suspicion = Math.min(100, state.suspicion + 0.55);
                 if (state.warningTicks > 0) state.riskyAction = true;
             } else {
                 player.setPose(net.minecraft.entity.EntityPose.SITTING);
-                state.suspicion = Math.max(0, state.suspicion - 0.06);
+                state.suspicion = Math.max(0, state.suspicion - (state.warningTicks > 0 ? 0.03 : 0.09));
             }
             if (sprinting || airborne) state.riskyAction = true;
             if (state.suspicion >= 70 && state.warningTicks == 0) {
@@ -284,6 +305,19 @@ public final class ClassMathGame {
         }
         ClassMathMap.tickTeacherReturn(world);
         if ((elapsedTicks >= ROUND_TICKS || everyoneDone()) && transitioning.isEmpty()) endRound();
+    }
+
+    private static double teacherDistance(ServerPlayerEntity player) {
+        if (world == null) return Double.POSITIVE_INFINITY;
+        double nearest = Double.POSITIVE_INFINITY;
+        for (ClassMathNpcEntity teacher : world.getEntitiesByClass(ClassMathNpcEntity.class,
+                new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
+                ClassMathNpcEntity::isTeacher)) {
+            double dx = player.getX() - teacher.getX();
+            double dz = player.getZ() - teacher.getZ();
+            nearest = Math.min(nearest, Math.sqrt(dx * dx + dz * dz));
+        }
+        return nearest;
     }
 
     private static double horizontalDistance(double x, double z, double sx, double sz) {

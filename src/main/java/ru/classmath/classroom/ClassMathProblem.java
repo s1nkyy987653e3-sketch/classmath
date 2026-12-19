@@ -19,7 +19,8 @@ public final class ClassMathProblem {
 
     public static ClassMathProblem create(long worldSeed, int index, int difficulty) {
         Random random = new Random(worldSeed ^ (0x9E3779B97F4A7C15L * (index + 1L)) ^ (difficulty * 0x632BE59BD9B4E019L));
-        int type = Math.floorMod(index + difficulty, 5);
+        int typeCount = Math.min(9, 6 + difficulty);
+        int type = Math.floorMod(index + difficulty, typeCount);
         String prompt;
         int result;
         if (type == 0) {
@@ -39,10 +40,26 @@ public final class ClassMathProblem {
             int amount = (2 + random.nextInt(10)) * 10;
             prompt = "Сколько составляет " + percent + "% от " + amount + "?";
             result = percent * amount / 100;
-        } else {
+        } else if (type == 4) {
             int a = 3 + random.nextInt(12), b = 4 + random.nextInt(10);
             prompt = "Найдите площадь прямоугольника со сторонами " + a + " см и " + b + " см.";
             result = a * b;
+        } else if (type == 5) {
+            int x = 2 + random.nextInt(10), a = 1 + random.nextInt(8), b = 1 + random.nextInt(8);
+            prompt = "Решите уравнение: " + a + "(x − " + x + ") = " + (a * b);
+            result = x + b;
+        } else if (type == 6) {
+            int legA = 3 + random.nextInt(8), legB = 4 + random.nextInt(8);
+            prompt = "Найдите квадрат гипотенузы прямоугольного треугольника с катетами " + legA + " и " + legB + ".";
+            result = legA * legA + legB * legB;
+        } else if (type == 7) {
+            int a = 2 + random.nextInt(15), b = 2 + random.nextInt(15), c = 2 + random.nextInt(15);
+            prompt = "Найдите сумму трёх чисел: " + a + ", " + b + " и " + c + ".";
+            result = a + b + c;
+        } else {
+            int base = 2 + random.nextInt(6), exponent = 2 + random.nextInt(3);
+            prompt = "Вычислите " + base + " в степени " + exponent + ".";
+            result = (int) Math.pow(base, exponent);
         }
         int spread = 2 + difficulty * 2;
         List<Integer> values = new ArrayList<>();
