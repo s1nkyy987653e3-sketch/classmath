@@ -98,7 +98,7 @@ public final class ClassMathGame {
     private static void ensureProfiles(ServerWorld serverWorld) {
         if (profilesLoaded) return;
         profileState = serverWorld.getPersistentStateManager().getOrCreate(
-                ClassMathProfiles::new, ClassMathProfiles::read, "classmath_profiles");
+                ClassMathProfiles::read, ClassMathProfiles::new, "classmath_profiles");
         coins.clear();
         coins.putAll(profileState.coins);
         bankedPhotoPasses.clear();
