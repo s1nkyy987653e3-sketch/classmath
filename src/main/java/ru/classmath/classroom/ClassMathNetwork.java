@@ -80,7 +80,4 @@ public final class ClassMathNetwork {
         ServerPlayNetworking.send(player, TRANSITION, buffer);
     }
 
-    public static void surrender(ServerPlayerEntity player) {
-        ClassMathGame.surrender(player);
-    }
 }
