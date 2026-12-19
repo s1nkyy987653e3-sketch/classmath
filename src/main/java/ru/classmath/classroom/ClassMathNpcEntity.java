@@ -35,12 +35,12 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
     public void setTeacher(boolean teacher) { dataTracker.set(TEACHER, teacher); }
     public boolean isTeacher() { return dataTracker.get(TEACHER); }
 
-    @Override protected void writeCustomDataToNbt(NbtCompound nbt) {
+    @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("ClassMathTeacher", isTeacher());
     }
 
-    @Override protected void readCustomDataFromNbt(NbtCompound nbt) {
+    @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         setTeacher(nbt.getBoolean("ClassMathTeacher"));
     }
