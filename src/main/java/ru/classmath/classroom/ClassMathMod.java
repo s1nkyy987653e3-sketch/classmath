@@ -79,6 +79,7 @@ public class ClassMathMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ClassMathOptions.startRequested = false;
             ClassMathOptions.inWorldSession = false;
+            ClassMathMap.clearSeatAnchors();
             ClassMathGame.resetServerState();
         });
         UseItemCallback.EVENT.register((player, world, hand) -> {

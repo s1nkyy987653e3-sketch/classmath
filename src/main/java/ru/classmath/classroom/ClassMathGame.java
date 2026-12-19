@@ -78,6 +78,7 @@ public final class ClassMathGame {
     }
 
     public static void playerDisconnected(ServerPlayerEntity player, MinecraftServer server) {
+        ClassMathMap.clearSeat(player.getUuid());
         PlayerState state = players.get(player.getUuid());
         if (phase == Phase.ACTIVE && state != null && !state.eliminated && !state.finished) {
             state.eliminated = true;
@@ -261,6 +262,7 @@ public final class ClassMathGame {
                         ClassMathOptions.requiredPoints());
             }
         }
+        ClassMathMap.tickTeacherReturn(world);
         if ((elapsedTicks >= ROUND_TICKS || everyoneDone()) && transitioning.isEmpty()) endRound();
     }
 
@@ -274,7 +276,7 @@ public final class ClassMathGame {
         for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class,
                 new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
-            villager.setAiDisabled(false);
+            ClassMathMap.releaseTeacherSeat(villager);
             villager.getNavigation().startMovingTo(player, 1.15);
             break;
         }
@@ -287,6 +289,7 @@ public final class ClassMathGame {
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
             villager.setAiDisabled(false);
             villager.getNavigation().startMovingTo(0.5, ClassMathMap.FLOOR_Y + 1, -3.5, 1.0);
+            ClassMathMap.teacherReturningToSeat();
             break;
         }
     }

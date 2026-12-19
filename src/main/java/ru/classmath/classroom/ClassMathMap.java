@@ -5,6 +5,10 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.decoration.ArmorStandEntity;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -22,6 +26,9 @@ public final class ClassMathMap {
     private static final int X_MIN = -12, X_MAX = 12, Z_MIN = -10, Z_MAX = 12;
     private static final int LOBBY_X_MIN = 21, LOBBY_X_MAX = 34, LOBBY_Z_MIN = -14, LOBBY_Z_MAX = 0;
     private static final BlockPos MAP_MARKER = new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX);
+    private static final Map<UUID, ArmorStandEntity> seatAnchors = new HashMap<>();
+    private static ArmorStandEntity teacherSeatAnchor;
+    private static boolean teacherReturning;
 
     private ClassMathMap() { }
 
@@ -36,6 +43,7 @@ public final class ClassMathMap {
             player.sendMessage(Text.literal("§eРаунд уже идёт или завершён. Дождись следующего раунда."), false);
             return;
         }
+        ensureTeacherSeated(world);
         int joined = world.getPlayers().size();
         int required = ClassMathOptions.coop ? ClassMathOptions.players : 1;
         if (joined < required) {
@@ -56,15 +64,92 @@ public final class ClassMathMap {
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
         int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
         double[] xs = {-8.0, -1.0, 6.0, 8.0};
-        player.teleport(world, xs[seat], FLOOR_Y + 1, 11.5, 180.0f, 0.0f);
-        player.setPose(EntityPose.SITTING);
+        double x = xs[seat], z = 11.5;
+        player.teleport(world, x, FLOOR_Y + 1, z, 180.0f, 0.0f);
+        ArmorStandEntity oldAnchor = seatAnchors.remove(player.getUuid());
+        if (oldAnchor != null) oldAnchor.discard();
+        ArmorStandEntity anchor = newSeatAnchor(world, x, FLOOR_Y, z);
+        if (anchor != null) {
+            seatAnchors.put(player.getUuid(), anchor);
+            player.startRiding(anchor, true);
+        }
         player.sendMessage(Text.literal("§aКабинет математики §7• §fместо " + (seat + 1)), true);
     }
 
     public static void sendToLobby(ServerWorld world, ServerPlayerEntity player) {
+        clearSeat(player.getUuid());
+        player.stopRiding();
         player.teleport(world, 27.5, FLOOR_Y + 1, -7.5, 90.0f, 0.0f);
         player.setPose(EntityPose.STANDING);
     }
+
+    public static void clearSeat(UUID playerId) {
+        ArmorStandEntity anchor = seatAnchors.remove(playerId);
+        if (anchor != null) anchor.discard();
+    }
+
+    public static void clearSeatAnchors() {
+        for (ArmorStandEntity anchor : seatAnchors.values()) anchor.discard();
+        seatAnchors.clear();
+        if (teacherSeatAnchor != null) teacherSeatAnchor.discard();
+        teacherSeatAnchor = null;
+        teacherReturning = false;
+    }
+
+    private static ArmorStandEntity newSeatAnchor(ServerWorld world, double x, double y, double z) {
+        ArmorStandEntity anchor = EntityType.ARMOR_STAND.create(world);
+        if (anchor == null) return null;
+        anchor.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
+        anchor.setInvisible(true);
+        anchor.setNoGravity(true);
+        anchor.setInvulnerable(true);
+        anchor.setSilent(true);
+        anchor.setPersistent();
+        world.spawnEntity(anchor);
+        return anchor;
+    }
+
+    private static void ensureTeacherSeated(ServerWorld world) {
+        for (VillagerEntity teacher : world.getEntitiesByClass(VillagerEntity.class,
+                new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
+                v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
+            seatTeacher(world, teacher);
+            return;
+        }
+    }
+
+    private static void seatTeacher(ServerWorld world, VillagerEntity teacher) {
+        if (teacher.getVehicle() != null) return;
+        teacherSeatAnchor = newSeatAnchor(world, 0.5, FLOOR_Y, -3.5);
+        if (teacherSeatAnchor != null) {
+            teacher.setAiDisabled(true);
+            teacher.startRiding(teacherSeatAnchor, true);
+            teacherReturning = false;
+        }
+    }
+
+    public static void releaseTeacherSeat(VillagerEntity teacher) {
+        teacher.stopRiding();
+        if (teacherSeatAnchor != null) teacherSeatAnchor.discard();
+        teacherSeatAnchor = null;
+        teacher.setAiDisabled(false);
+    }
+
+    public static void tickTeacherReturn(ServerWorld world) {
+        if (!teacherReturning) return;
+        for (VillagerEntity teacher : world.getEntitiesByClass(VillagerEntity.class,
+                new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
+                v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
+            if (teacher.squaredDistanceTo(0.5, FLOOR_Y + 1, -3.5) <= 2.25) {
+                teacher.getNavigation().stop();
+                seatTeacher(world, teacher);
+            }
+            return;
+        }
+        teacherReturning = false;
+    }
+
+    public static void teacherReturningToSeat() { teacherReturning = true; }
 
     private static void build(ServerWorld world) {
         BlockState floor = Blocks.SMOOTH_STONE.getDefaultState();
@@ -180,6 +265,7 @@ public final class ClassMathMap {
         teacher.setCustomNameVisible(true);
         teacher.setPersistent();
         world.spawnEntity(teacher);
+        seatTeacher(world, teacher);
     }
 
     private static void spawnStudent(ServerWorld world, double x, double y, double z) {
