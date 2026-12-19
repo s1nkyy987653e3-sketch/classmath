@@ -32,8 +32,10 @@ public final class PhoneScreen extends Screen {
         context.fill(left + w / 2 - 18, top + 8, left + w / 2 + 18, top + 11, 0xFF0D1311);
         context.drawTextWithShadow(textRenderer, "09:41", left + 14, top + 15, 0xFFB9C9B5);
         int remaining = ClassMathClientState.phoneUsesRemaining;
-        context.drawRightAlignedTextWithShadow(textRenderer, "ЗАРЯДЫ: " + remaining,
-                left + w - 14, top + 15, remaining > 0 ? 0xFF91B98A : 0xFFE2766E);
+        String chargeLabel = "ЗАРЯДЫ: " + remaining;
+        context.drawTextWithShadow(textRenderer, chargeLabel,
+                left + w - 14 - textRenderer.getWidth(chargeLabel), top + 15,
+                remaining > 0 ? 0xFF91B98A : 0xFFE2766E);
         context.fill(left + 12, top + 34, left + w - 12, top + 35, 0xFF53665A);
         context.drawCenteredTextWithShadow(textRenderer, "СНИМОК ПРОБНИКА", width / 2, top + 43, 0xFFDAE8D3);
         context.drawCenteredTextWithShadow(textRenderer, "ОТВЕТЫ • ВАРИАНТЫ A–D", width / 2, top + 57, 0xFF94B98C);
