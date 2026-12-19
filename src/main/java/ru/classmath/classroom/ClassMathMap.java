@@ -209,12 +209,12 @@ public final class ClassMathMap {
         }
     }
 
-    private static BlockPos markerPos() { return new BlockPos(X_MAX - 4, FLOOR_Y - 1, Z_MAX); }
+    private static BlockPos markerPos() { return new BlockPos(X_MAX - 5, FLOOR_Y - 1, Z_MAX); }
 
     private static int findExistingFloor(ServerWorld world) {
         int maxY = world.getTopY();
         // Current and recent markers first; the 0.19 marker sat one block lower than intended.
-        for (int x : new int[]{X_MAX - 4, X_MAX - 3, X_MAX - 2, X_MAX - 1}) for (int y = 40; y < maxY; y++)
+        for (int x : new int[]{X_MAX - 5, X_MAX - 4, X_MAX - 3, X_MAX - 2, X_MAX - 1}) for (int y = 40; y < maxY; y++)
             if (world.getBlockState(new BlockPos(x, y, Z_MAX)).isOf(Blocks.LODESTONE)) return y + 1;
         for (int y = maxY - 1; y >= 40; y--) {
             if (world.getBlockState(new BlockPos(X_MAX, y, Z_MAX)).isOf(Blocks.LODESTONE)) {
@@ -316,7 +316,11 @@ public final class ClassMathMap {
         for (int x = LOBBY_X_MIN; x <= LOBBY_X_MAX; x++) for (int z = LOBBY_Z_MIN; z <= LOBBY_Z_MAX; z++) {
             for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++)
                 world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
-            world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_LISTENERS);
+            BlockState lobbyTile = Math.floorMod(x + z, 2) == 0
+                    ? Blocks.POLISHED_ANDESITE.getDefaultState() : Blocks.POLISHED_DIORITE.getDefaultState();
+            if (x == LOBBY_X_MIN + 1 || x == LOBBY_X_MAX - 1 || z == LOBBY_Z_MIN + 1 || z == LOBBY_Z_MAX - 1)
+                lobbyTile = Blocks.LIGHT_GRAY_CONCRETE.getDefaultState();
+            world.setBlockState(new BlockPos(x, FLOOR_Y, z), lobbyTile, Block.NOTIFY_LISTENERS);
             if (x == LOBBY_X_MIN || x == LOBBY_X_MAX || z == LOBBY_Z_MIN || z == LOBBY_Z_MAX) {
                 for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++)
                     world.setBlockState(new BlockPos(x, y, z), y == FLOOR_Y + 1 ? Blocks.GREEN_TERRACOTTA.getDefaultState() : Blocks.WHITE_CONCRETE.getDefaultState(), Block.NOTIFY_LISTENERS);
@@ -328,9 +332,27 @@ public final class ClassMathMap {
         }
         for (int x = LOBBY_X_MIN; x <= LOBBY_X_MAX; x++) for (int z = LOBBY_Z_MIN; z <= LOBBY_Z_MAX; z++)
             world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+        // A distinct green runner visually separates the round terminal from the shop counter.
+        for (int x = 25; x <= 30; x++) for (int z = -10; z <= -4; z++) {
+            boolean edge = x == 25 || x == 30 || z == -10 || z == -4;
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, z),
+                    (edge ? Blocks.GRAY_CARPET : Blocks.GREEN_CARPET).getDefaultState(), Block.NOTIFY_LISTENERS);
+        }
+        // Back-wall display, framed in dark stone and warm lights.
+        for (int x = 26; x <= 29; x++) for (int y = FLOOR_Y + 3; y <= FLOOR_Y + 4; y++)
+            put(world, "display_screen", x, y, -13, Direction.SOUTH);
+        for (int x : new int[]{25, 30}) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 5; y++)
+            world.setBlockState(new BlockPos(x, y, -13), y == FLOOR_Y + 3 || y == FLOOR_Y + 4
+                    ? Blocks.SEA_LANTERN.getDefaultState() : Blocks.POLISHED_BLACKSTONE.getDefaultState(), Block.NOTIFY_LISTENERS);
+        for (int x = 27; x <= 28; x++) {
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -13), Blocks.QUARTZ_PILLAR.getDefaultState(), Block.NOTIFY_LISTENERS);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 5, -13), Blocks.QUARTZ_PILLAR.getDefaultState(), Block.NOTIFY_LISTENERS);
+        }
         world.setBlockState(new BlockPos(29, FLOOR_Y + 1, -7), Blocks.EMERALD_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
         world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -6), Blocks.GOLD_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
         world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -9), Blocks.LAPIS_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+        for (int z : new int[]{-6, -9}) for (int x : new int[]{31, 33})
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, z), Blocks.IRON_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
     }
 
     private static void buildLobbyCorridor(ServerWorld world) {

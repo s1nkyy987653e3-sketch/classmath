@@ -14,5 +14,6 @@ public final class ClassMathClientState {
     public static boolean inRound;
     public static int shopBalance, bankedPhotoPasses, bankedCalmVouchers;
     public static String shopNotice = "";
+    public static final java.util.Map<Integer, Integer> selectedAnswers = new java.util.HashMap<>();
     private ClassMathClientState() { }
 }

@@ -25,8 +25,16 @@ public final class ShopScreen extends Screen {
     @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         renderBackground(context);
         int left = width / 2 - 170, top = height / 2 - 85;
+        context.fill(left + 4, top + 5, left + 344, top + 195, 0x52000000);
         context.fill(left, top, left + 340, top + 190, 0xF0192420);
         context.fill(left, top, left + 340, top + 3, 0xFF8BAE86);
+        context.fill(left + 10, top + 11, left + 13, top + 35, 0xFFFFD66B);
+        context.fill(left + 327, top + 11, left + 330, top + 35, 0xFF62835D);
+        for (int i = 0; i < 3; i++) {
+            int rowY = height / 2 - 40 + i * 29;
+            int color = i == 0 ? 0xFF638EAE : i == 1 ? 0xFFB7A773 : 0xFF79A277;
+            context.fill(left + 14, rowY, left + 18, rowY + 22, color);
+        }
         context.drawCenteredTextWithShadow(textRenderer, "МАГАЗИН • ПОДГОТОВКА К РАУНДУ", width / 2, top + 13, 0xFFF0E9D5);
         context.drawCenteredTextWithShadow(textRenderer, "Баланс: " + ClassMathClientState.shopBalance + " монет", width / 2, top + 29, 0xFFFFD66B);
         context.drawCenteredTextWithShadow(textRenderer, "Фото-пропуски: " + ClassMathClientState.bankedPhotoPasses

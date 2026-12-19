@@ -17,6 +17,13 @@ public final class ClassMathNpcModel extends PlayerEntityModel<ClassMathNpcEntit
         leftLeg.pivotY = 12.0F;
         rightLeg.pivotZ = 0.0F;
         leftLeg.pivotZ = 0.0F;
+        if (entity.isTeacher()) {
+            float lecture = (float) Math.sin(animationProgress * 0.055F + entity.getId()) * 0.10F;
+            rightArm.pitch = -0.28F + lecture;
+            leftArm.pitch = -0.18F - lecture * 0.45F;
+            head.yaw += (float) Math.sin(animationProgress * 0.018F + entity.getId()) * 0.035F;
+            return;
+        }
         if (entity.getPose() == EntityPose.SITTING) {
             rightLeg.pitch = -1.30F;
             leftLeg.pitch = -1.30F;
@@ -29,7 +36,7 @@ public final class ClassMathNpcModel extends PlayerEntityModel<ClassMathNpcEntit
             switch (entity.getBehavior()) {
                 case 0 -> { // Writing in a notebook
                     head.pitch += 0.18F;
-                    rightArm.pitch = -1.68F;
+                    rightArm.pitch = -1.68F + (float) Math.sin(animationProgress * 0.42F + entity.getId()) * 0.055F;
                     rightArm.roll = -0.18F;
                     leftArm.pitch = -1.35F;
                 }
@@ -39,7 +46,7 @@ public final class ClassMathNpcModel extends PlayerEntityModel<ClassMathNpcEntit
                     leftArm.pitch = -1.05F;
                 }
                 case 2 -> { // Trying to peek at a neighbour's work
-                    head.yaw += 0.35F;
+                    head.yaw += 0.35F + (float) Math.sin(animationProgress * 0.045F + entity.getId()) * 0.16F;
                     head.pitch += 0.08F;
                     rightArm.pitch = -1.28F;
                     leftArm.pitch = -1.28F;

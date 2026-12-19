@@ -24,6 +24,7 @@ public final class ClassMathClient implements ClientModInitializer {
             ClassMathClientState.waiting = false;
             ClassMathClientState.transitionTicks = 0;
             ClassMathClientState.currentQuestion = 0;
+            ClassMathClientState.selectedAnswers.clear();
             ClassMathClientState.worldSeed = 0L;
             ClassMathClientState.inRound = false;
             ClassMathClientState.phoneUsesRemaining = 1;
@@ -98,28 +99,47 @@ public final class ClassMathClient implements ClientModInitializer {
         });
         HudRenderCallback.EVENT.register((context, tickDelta) -> {
             MinecraftClient client = MinecraftClient.getInstance();
+            int sw = client.getWindow().getScaledWidth();
+            int sh = client.getWindow().getScaledHeight();
             if (ClassMathClientState.waiting && client.world != null) {
-                context.fill(0, 0, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight(), 0xFF000000);
+                context.fill(0, 0, sw, sh, 0x7809120F);
+                int cardW = Math.min(340, sw - 28), cardX = (sw - cardW) / 2, cardY = sh / 2 - 58;
+                context.fill(cardX + 3, cardY + 4, cardX + cardW + 3, cardY + 116, 0x55000000);
+                context.fill(cardX, cardY, cardX + cardW, cardY + 112, 0xF0192420);
+                context.fill(cardX, cardY, cardX + cardW, cardY + 3, 0xFF94B78C);
+                context.drawCenteredTextWithShadow(client.textRenderer, "КЛАССНАЯ РАБОТА • 9 «Б»", sw / 2, cardY + 18, 0xFFBED5B7);
+                context.drawCenteredTextWithShadow(client.textRenderer, "Ожидаем игроков", sw / 2, cardY + 37, 0xFFF0E9D5);
                 context.drawCenteredTextWithShadow(client.textRenderer,
-                        "ОЖИДАЕМ ИГРОКОВ " + ClassMathClientState.waitingCount + "/" + ClassMathClientState.waitingRequired,
-                        client.getWindow().getScaledWidth() / 2, client.getWindow().getScaledHeight() / 2, 0xFFFFFFFF);
+                        ClassMathClientState.waitingCount + " / " + ClassMathClientState.waitingRequired,
+                        sw / 2, cardY + 59, 0xFFFFD66B);
+                int barW = cardW - 44, barX = sw / 2 - barW / 2;
+                context.fill(barX, cardY + 82, barX + barW, cardY + 89, 0xFF34423A);
+                int progress = ClassMathClientState.waitingRequired <= 0 ? 0
+                        : barW * ClassMathClientState.waitingCount / ClassMathClientState.waitingRequired;
+                if (progress > 0) context.fill(barX, cardY + 82, barX + progress, cardY + 89, 0xFF91B98A);
+                context.drawCenteredTextWithShadow(client.textRenderer, "Раунд начнётся автоматически", sw / 2, cardY + 96, 0xFFB5C0B2);
                 return;
             }
             if (ClassMathClientState.inRound) {
-                int sw = client.getWindow().getScaledWidth();
-                int sh = client.getWindow().getScaledHeight();
-                int left = sw / 2 - 92, top = sh - 66;
-                context.fill(left - 7, top - 17, left + 191, top + 20, 0xB91C211F);
-                context.drawTextWithShadow(client.textRenderer, "ПОДОЗРИТЕЛЬНОСТЬ", left, top - 13, 0xFFE9DED0);
-                context.fill(left, top, left + 180, top + 7, 0xFF3E4540);
-                int fill = Math.max(0, Math.min(180, ClassMathClientState.suspicion * 180 / 100));
-                int color = ClassMathClientState.suspicion >= 70 ? 0xFFE24B45 : 0xFFD6A84D;
-                if (fill > 0) context.fill(left, top, left + fill, top + 7, color);
+                int cardW = Math.min(252, sw - 20), left = (sw - cardW) / 2, top = sh - 75;
+                context.fill(left + 3, top + 3, left + cardW + 3, top + 57, 0x55000000);
+                context.fill(left, top, left + cardW, top + 54, 0xE9111917);
+                context.fill(left, top, left + cardW, top + 2, 0xFF91B98A);
+                context.drawTextWithShadow(client.textRenderer, "ПОДОЗРИТЕЛЬНОСТЬ", left + 10, top + 8, 0xFFC7D5C0);
+                int percent = Math.max(0, Math.min(100, ClassMathClientState.suspicion));
+                int barX = left + 10, barY = top + 23, barW = cardW - 20;
+                context.fill(barX, barY, barX + barW, barY + 8, 0xFF303A35);
+                int fill = barW * percent / 100;
+                int color = percent >= 70 ? 0xFFE24B45 : percent >= 40 ? 0xFFE3B34D : 0xFF80B87B;
+                if (fill > 0) context.fill(barX, barY, barX + fill, barY + 8, color);
+                for (int i = 1; i < 10; i++) context.fill(barX + barW * i / 10, barY, barX + barW * i / 10 + 1, barY + 8, 0x554D5A50);
                 int seconds = Math.max(0, ClassMathClientState.roundSeconds);
                 String clock = String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
-                context.drawTextWithShadow(client.textRenderer, ClassMathClientState.suspicion + "%", left, top + 9, 0xFFFFFFFF);
-                context.drawTextWithShadow(client.textRenderer, ClassMathClientState.correctAnswers + "/" + ClassMathClientState.targetAnswers + " баллов", left + 54, top + 9, 0xFFE9DED0);
-                context.drawTextWithShadow(client.textRenderer, clock, left + 145, top + 9, 0xFFFFFFFF);
+                context.drawTextWithShadow(client.textRenderer, percent + "%", left + 10, top + 37, 0xFFFFFFFF);
+                context.drawCenteredTextWithShadow(client.textRenderer,
+                        ClassMathClientState.correctAnswers + " / " + ClassMathClientState.targetAnswers + " баллов",
+                        sw / 2, top + 39, 0xFFE9DED0);
+                context.drawTextWithShadow(client.textRenderer, clock, left + cardW - 43, top + 37, 0xFFFFD66B);
             }
             int ticks = ClassMathClientState.transitionTicks;
             if (ticks <= 0) return;
@@ -139,6 +159,7 @@ public final class ClassMathClient implements ClientModInitializer {
             client.execute(() -> {
                 ClassMathClientState.worldSeed = worldSeed;
                 ClassMathClientState.currentQuestion = 0;
+                ClassMathClientState.selectedAnswers.clear();
                 ClassMathClientState.waiting = false;
                 ClassMathClientState.tasks = tasks;
                 ClassMathClientState.difficulty = difficulty;
