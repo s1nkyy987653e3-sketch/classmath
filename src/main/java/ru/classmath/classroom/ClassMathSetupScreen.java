@@ -54,8 +54,8 @@ public final class ClassMathSetupScreen extends Screen {
 
     private Text modeText() { return Text.literal("Режим: " + (ClassMathOptions.coop ? "КООП" : "СОЛО")); }
     private Text playersText() { return Text.literal("Игроков в коопе: " + ClassMathOptions.players + " (2–4)"); }
-    private Text tasksText() { return Text.literal("Заданий: " + ClassMathOptions.tasks + " (10–100)"); }
-    private Text difficultyText() { return Text.literal("Сложность: " + ClassMathOptions.DIFFICULTIES[ClassMathOptions.difficulty] + "  •  цель: " + ClassMathOptions.requiredPoints() + " баллов"); }
+    private Text tasksText() { return Text.literal("Заданий: " + ClassMathOptions.tasks + "  •  цель: " + ClassMathOptions.requiredPoints()); }
+    private Text difficultyText() { return Text.literal("Сложность: " + ClassMathOptions.DIFFICULTIES[ClassMathOptions.difficulty] + "  •  " + ClassMathOptions.roundMinutes() + " мин."); }
 
     private void refreshLabels() {
         if (modeButton != null) modeButton.setMessage(modeText());

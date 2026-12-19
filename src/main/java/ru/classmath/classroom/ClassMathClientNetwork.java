@@ -12,6 +12,11 @@ public final class ClassMathClientNetwork {
         buffer.writeVarInt(answer);
         ClientPlayNetworking.send(ClassMathNetwork.ANSWER, buffer);
     }
+    public static void buyShopOffer(int offer) {
+        var buffer = PacketByteBufs.create();
+        buffer.writeVarInt(offer);
+        ClientPlayNetworking.send(ClassMathNetwork.SHOP_BUY, buffer);
+    }
     public static void sendSurrender() {
         ClientPlayNetworking.send(ClassMathNetwork.SURRENDER, PacketByteBufs.empty());
     }

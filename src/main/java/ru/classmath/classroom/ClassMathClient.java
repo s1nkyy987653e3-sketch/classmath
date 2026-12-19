@@ -37,6 +37,38 @@ public final class ClassMathClient implements ClientModInitializer {
                 ClassMathClientState.waitingRequired = required;
             });
         });
+        ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.SHOP, (client, handler, buffer, responseSender) -> {
+            int balance = buffer.readVarInt();
+            int passes = buffer.readVarInt();
+            int vouchers = buffer.readVarInt();
+            client.execute(() -> {
+                ClassMathClientState.shopBalance = balance;
+                ClassMathClientState.bankedPhotoPasses = passes;
+                ClassMathClientState.bankedCalmVouchers = vouchers;
+                ClassMathClientState.shopNotice = "";
+                client.setScreen(new ShopScreen());
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.SHOP_UPDATE, (client, handler, buffer, responseSender) -> {
+            int balance = buffer.readVarInt();
+            int passes = buffer.readVarInt();
+            int vouchers = buffer.readVarInt();
+            String notice = buffer.readString(160);
+            client.execute(() -> {
+                ClassMathClientState.shopBalance = balance;
+                ClassMathClientState.bankedPhotoPasses = passes;
+                ClassMathClientState.bankedCalmVouchers = vouchers;
+                ClassMathClientState.shopNotice = notice;
+                if (client.player != null) client.player.sendMessage(net.minecraft.text.Text.literal(notice), true);
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.ROUND_RESULT, (client, handler, buffer, responseSender) -> {
+            String title = buffer.readString(80);
+            int count = Math.max(0, Math.min(8, buffer.readVarInt()));
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            for (int i = 0; i < count; i++) lines.add(buffer.readString(160));
+            client.execute(() -> client.setScreen(new RoundResultsScreen(title, lines)));
+        });
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.PHONE_USES, (client, handler, buffer, responseSender) -> {
             int remaining = buffer.readVarInt();
             client.execute(() -> ClassMathClientState.phoneUsesRemaining = remaining);
@@ -114,6 +146,8 @@ public final class ClassMathClient implements ClientModInitializer {
                 ClassMathOptions.difficulty = difficulty;
                 ClassMathOptions.coop = coop;
                 ClassMathOptions.players = players;
+                if (client.currentScreen instanceof ShopScreen || client.currentScreen instanceof RoundResultsScreen)
+                    client.setScreen(null);
             });
         });
         UseItemCallback.EVENT.register((player, world, hand) -> {

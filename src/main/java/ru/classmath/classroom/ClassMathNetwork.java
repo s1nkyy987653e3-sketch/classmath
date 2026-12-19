@@ -15,6 +15,10 @@ public final class ClassMathNetwork {
     public static final Identifier START_SESSION = new Identifier(ClassMathMod.MOD_ID, "start_session");
     public static final Identifier ROUND_STATUS = new Identifier(ClassMathMod.MOD_ID, "round_status");
     public static final Identifier PHONE_USES = new Identifier(ClassMathMod.MOD_ID, "phone_uses");
+    public static final Identifier SHOP = new Identifier(ClassMathMod.MOD_ID, "shop");
+    public static final Identifier SHOP_BUY = new Identifier(ClassMathMod.MOD_ID, "shop_buy");
+    public static final Identifier SHOP_UPDATE = new Identifier(ClassMathMod.MOD_ID, "shop_update");
+    public static final Identifier ROUND_RESULT = new Identifier(ClassMathMod.MOD_ID, "round_result");
     private ClassMathNetwork() { }
 
     public static void registerServer() {
@@ -25,6 +29,10 @@ public final class ClassMathNetwork {
         });
         ServerPlayNetworking.registerGlobalReceiver(SURRENDER, (server, player, handler, buf, responseSender) ->
                 server.execute(() -> ClassMathGame.surrenderToLobby(player)));
+        ServerPlayNetworking.registerGlobalReceiver(SHOP_BUY, (server, player, handler, buf, responseSender) -> {
+            int offer = buf.readVarInt();
+            server.execute(() -> ClassMathGame.buyShopOffer(player, offer));
+        });
         ServerPlayNetworking.registerGlobalReceiver(START_SESSION, (server, player, handler, buf, responseSender) -> {
             int tasks = buf.readVarInt();
             int difficulty = buf.readVarInt();
@@ -59,6 +67,23 @@ public final class ClassMathNetwork {
         ServerPlayNetworking.send(player, WAITING, buffer);
     }
 
+    public static void sendShop(ServerPlayerEntity player, int balance, int photoPasses, int vouchers) {
+        PacketByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(balance);
+        buffer.writeVarInt(photoPasses);
+        buffer.writeVarInt(vouchers);
+        ServerPlayNetworking.send(player, SHOP, buffer);
+    }
+
+    public static void sendShopUpdate(ServerPlayerEntity player, int balance, int photoPasses, int vouchers, String message) {
+        PacketByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(balance);
+        buffer.writeVarInt(photoPasses);
+        buffer.writeVarInt(vouchers);
+        buffer.writeString(message, 160);
+        ServerPlayNetworking.send(player, SHOP_UPDATE, buffer);
+    }
+
     public static void sendPhoneUses(ServerPlayerEntity player, int remaining) {
         PacketByteBuf buffer = PacketByteBufs.create();
         buffer.writeVarInt(Math.max(0, remaining));
@@ -72,6 +97,14 @@ public final class ClassMathNetwork {
         buffer.writeVarInt(score);
         buffer.writeVarInt(target);
         ServerPlayNetworking.send(player, ROUND_STATUS, buffer);
+    }
+
+    public static void sendRoundResult(ServerPlayerEntity player, String title, String... lines) {
+        PacketByteBuf buffer = PacketByteBufs.create();
+        buffer.writeString(title, 80);
+        buffer.writeVarInt(lines.length);
+        for (String line : lines) buffer.writeString(line, 160);
+        ServerPlayNetworking.send(player, ROUND_RESULT, buffer);
     }
 
     public static void sendTransition(ServerPlayerEntity player, String message) {

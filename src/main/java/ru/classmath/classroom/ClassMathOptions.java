@@ -11,5 +11,12 @@ public final class ClassMathOptions {
     public static final String[] DIFFICULTIES = {"Лёгкая", "Обычная", "Сложная", "Экспертная"};
     private ClassMathOptions() { }
 
-    public static int requiredPoints() { return 3 + difficulty; }
+    public static int requiredPoints() {
+        int taskGoal = (Math.max(10, tasks) + 3) / 4;
+        return Math.min(Math.max(10, tasks), Math.max(3, taskGoal + difficulty));
+    }
+
+    public static int roundMinutes() {
+        return Math.min(20, 10 + Math.max(10, tasks) / 20 + difficulty * 2);
+    }
 }
