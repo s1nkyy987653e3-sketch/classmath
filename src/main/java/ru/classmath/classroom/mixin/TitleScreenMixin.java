@@ -15,6 +15,7 @@ public abstract class TitleScreenMixin {
     private void classmath$addSetupButton(CallbackInfo ci) {
         // Clear an abandoned setup request when returning to the title screen.
         ru.classmath.classroom.ClassMathOptions.startRequested = false;
+        ru.classmath.classroom.ClassMathOptions.autoCreateWorldRequested = false;
         TitleScreen screen = (TitleScreen) (Object) this;
         int x = screen.width / 2 - 100;
         int y = screen.height - 42;
