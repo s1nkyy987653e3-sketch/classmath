@@ -24,6 +24,7 @@ public final class ClassMathClient implements ClientModInitializer {
             ClassMathClientState.currentQuestion = 0;
             ClassMathClientState.worldSeed = 0L;
             ClassMathClientState.inRound = false;
+            ClassMathClientState.phoneUsesRemaining = 3;
         }));
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.WAITING, (client, handler, buffer, responseSender) -> {
             int joined = buffer.readVarInt();
@@ -33,6 +34,10 @@ public final class ClassMathClient implements ClientModInitializer {
                 ClassMathClientState.waitingCount = joined;
                 ClassMathClientState.waitingRequired = required;
             });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.PHONE_USES, (client, handler, buffer, responseSender) -> {
+            int remaining = buffer.readVarInt();
+            client.execute(() -> ClassMathClientState.phoneUsesRemaining = remaining);
         });
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.ROUND_STATUS, (client, handler, buffer, responseSender) -> {
             int suspicion = buffer.readVarInt();

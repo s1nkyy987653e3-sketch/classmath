@@ -27,14 +27,16 @@ public final class PhoneScreen extends Screen {
         context.fill(left, top, left + 300, top + 204, 0xF50E171B);
         context.fill(left, top, left + 300, top + 4, 0xFF92BC8E);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("СНИМОК • ОТВЕТЫ A–D"), width / 2, top + 15, 0xFFB9DBB5);
+        int remaining = ClassMathClientState.phoneUsesRemaining;
         int start = ClassMathClientState.currentQuestion;
-        for (int i = 0; i < 3 && start + i < total; i++) {
+        for (int i = 0; i < 3 && start + i < total && remaining > 0; i++) {
             int q = start + i;
             ClassMathProblem problem = ClassMathProblem.create(seed, q, difficulty);
             String line = (q + 1) + ". " + (char) ('A' + problem.correct) + " — " + problem.answers[problem.correct];
             context.drawTextWithShadow(textRenderer, Text.literal(line), left + 18, top + 43 + i * 22, 0xFFF2EFE4);
         }
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Фото раскрывает только три ответа."), width / 2, top + 123, 0xFF9DAAA0);
+        String notice = remaining > 0 ? "Осталось снимков: " + remaining + " из 3" : "Снимки закончились";
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal(notice), width / 2, top + 123, 0xFF9DAAA0);
         super.render(context, mouseX, mouseY, delta);
     }
 }

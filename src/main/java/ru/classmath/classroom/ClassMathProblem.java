@@ -27,9 +27,9 @@ public final class ClassMathProblem {
             prompt = "Решите уравнение: " + k + "x + " + a + " = " + (k * x + a);
             result = x;
         } else if (type == 1) {
-            int x = 2 + random.nextInt(12), a = 1 + random.nextInt(9);
-            prompt = "Найдите x: x² − " + (2 * x) + "x + " + (x * x) + " = 0";
-            result = x; // One root; the alternative root is also shown as a distractor family only on harder variants.
+            int a = 2 + random.nextInt(12);
+            prompt = "Найдите сумму корней уравнения: t² − " + (3 * a) + "t + " + (2 * a * a) + " = 0";
+            result = 3 * a;
         } else if (type == 2) {
             int a = 2 + random.nextInt(8), b = 2 + random.nextInt(8), factor = 2 + random.nextInt(8);
             prompt = "Найдите x из пропорции: " + a + "/" + b + " = x/" + (b * factor);

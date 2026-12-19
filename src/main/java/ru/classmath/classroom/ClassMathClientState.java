@@ -10,6 +10,7 @@ public final class ClassMathClientState {
     public static boolean waiting;
     public static int waitingCount, waitingRequired;
     public static int suspicion, roundSeconds, correctAnswers, targetAnswers;
+    public static int phoneUsesRemaining = 3;
     public static boolean inRound;
     private ClassMathClientState() { }
 }

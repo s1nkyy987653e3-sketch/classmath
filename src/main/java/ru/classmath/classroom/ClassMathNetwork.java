@@ -14,6 +14,7 @@ public final class ClassMathNetwork {
     public static final Identifier WAITING = new Identifier(ClassMathMod.MOD_ID, "waiting");
     public static final Identifier START_SESSION = new Identifier(ClassMathMod.MOD_ID, "start_session");
     public static final Identifier ROUND_STATUS = new Identifier(ClassMathMod.MOD_ID, "round_status");
+    public static final Identifier PHONE_USES = new Identifier(ClassMathMod.MOD_ID, "phone_uses");
     private ClassMathNetwork() { }
 
     public static void registerServer() {
@@ -56,6 +57,12 @@ public final class ClassMathNetwork {
         buffer.writeVarInt(joined);
         buffer.writeVarInt(required);
         ServerPlayNetworking.send(player, WAITING, buffer);
+    }
+
+    public static void sendPhoneUses(ServerPlayerEntity player, int remaining) {
+        PacketByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(Math.max(0, remaining));
+        ServerPlayNetworking.send(player, PHONE_USES, buffer);
     }
 
     public static void sendRoundStatus(ServerPlayerEntity player, int suspicion, int seconds, int score, int target) {
