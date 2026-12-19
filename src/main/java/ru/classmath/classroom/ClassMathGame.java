@@ -60,7 +60,7 @@ public final class ClassMathGame {
         for (ServerPlayerEntity player : world.getPlayers()) {
             int seat = index++ % seatX.length;
             PlayerState state = new PlayerState(seatX[seat], seatZ[seat], player.getName().getString());
-            state.photoUseLimit = 1 + bankedPhotoPasses.getOrDefault(player.getUuid(), 0);
+            state.phoneUseLimit = 1 + bankedPhotoPasses.getOrDefault(player.getUuid(), 0);
             state.calmVouchers = calmVouchers.getOrDefault(player.getUuid(), 0);
             calmVouchers.remove(player.getUuid());
             bankedPhotoPasses.remove(player.getUuid());
