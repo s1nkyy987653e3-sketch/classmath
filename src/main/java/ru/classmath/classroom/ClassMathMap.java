@@ -161,6 +161,9 @@ public final class ClassMathMap {
                 new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16), entity -> !entity.isTeacher())) {
             if (npc.hasVehicle()) npc.stopRiding();
             npc.setAiDisabled(true);
+            npc.setYaw(180.0f);
+            npc.setBodyYaw(180.0f);
+            npc.setHeadYaw(180.0f);
             npc.setPose(EntityPose.SITTING);
         }
     }
@@ -432,6 +435,9 @@ public final class ClassMathMap {
         student.setBehavior(spawnedStudentStyle % 4);
         spawnedStudentStyle++;
         student.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
+        student.setYaw(180.0f);
+        student.setBodyYaw(180.0f);
+        student.setHeadYaw(180.0f);
         student.setAiDisabled(true);
         student.setCustomName(Text.literal("§7Ученик 9 «Б»"));
         student.setCustomNameVisible(false);

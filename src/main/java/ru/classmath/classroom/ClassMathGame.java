@@ -403,6 +403,7 @@ public final class ClassMathGame {
             boolean airborne = !player.isOnGround() && player.getVelocity().y > 0.08;
             boolean grace = elapsedTicks < 100;
             if (away) {
+                state.hasLeftSeat = true;
                 player.setPose(net.minecraft.entity.EntityPose.STANDING);
                 if (state.returningToSeatTicks > 0) {
                     state.returningToSeatTicks--;
@@ -419,8 +420,12 @@ public final class ClassMathGame {
                 if (state.warningTicks > 0) state.riskyAction = true;
             } else {
                 state.returningToSeatTicks = 0;
-                ClassMathMap.sitAtAssignedSeat(world, player);
-                player.setPose(net.minecraft.entity.EntityPose.SITTING);
+                if (state.hasLeftSeat) {
+                    ClassMathMap.sitAtAssignedSeat(world, player);
+                    state.hasLeftSeat = false;
+                }
+                player.setPose(player.getVehicle() != null ? net.minecraft.entity.EntityPose.SITTING
+                        : net.minecraft.entity.EntityPose.STANDING);
                 state.suspicion = Math.max(0, state.suspicion - (state.warningTicks > 0 ? 0.03 : 0.09));
             }
             if (sprinting || airborne) state.riskyAction = true;
@@ -577,7 +582,7 @@ public final class ClassMathGame {
         final Map<Integer, Integer> choices = new HashMap<>();
         double suspicion;
         int warningTicks, returningToSeatTicks, correct, coinsEarned, phoneUses, phoneUseLimit = 1, streak, bestStreak, mistakes, calmVouchers;
-        boolean hasSheet, eliminated, finished, riskyAction, startedWithPhone;
+        boolean hasSheet, eliminated, finished, riskyAction, startedWithPhone, hasLeftSeat;
         String name;
         PlayerState(double seatX, double seatZ, String name) { this.seatX = seatX; this.seatZ = seatZ; this.name = name; }
     }

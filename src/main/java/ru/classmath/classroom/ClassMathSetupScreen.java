@@ -3,6 +3,7 @@ package ru.classmath.classroom;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.gui.screen.world.CreateWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
@@ -40,9 +41,9 @@ public final class ClassMathSetupScreen extends Screen {
             ClassMathOptions.difficulty = (ClassMathOptions.difficulty + 1) % ClassMathOptions.DIFFICULTIES.length;
             refreshLabels();
         }).dimensions(cx - 150, y + 87, 300, 22).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Создать мир →"), button -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal("Новый мир →"), button -> {
             ClassMathOptions.startRequested = true;
-            client.setScreen(new SelectWorldScreen(this));
+            CreateWorldScreen.create(client, this).thenAccept(screen -> client.execute(() -> client.setScreen(screen)));
         }).dimensions(cx - 150, y + 126, 146, 24).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Мои миры"), button -> {
             ClassMathOptions.startRequested = false;
