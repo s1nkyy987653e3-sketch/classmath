@@ -12,12 +12,12 @@ public final class ShopScreen extends Screen {
     @Override protected void init() {
         int cx = width / 2;
         int top = height / 2 - 40;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Доп. снимок телефона • 20 монет"), b -> ClassMathClientNetwork.buyShopOffer(0))
-                .dimensions(cx - 145, top, 290, 22).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Запасная смятая бумага • 5 монет"), b -> ClassMathClientNetwork.buyShopOffer(1))
-                .dimensions(cx - 145, top + 29, 290, 22).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Талон спокойствия • 25 монет"), b -> ClassMathClientNetwork.buyShopOffer(2))
-                .dimensions(cx - 145, top + 58, 290, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("▣  ДОП. СНИМОК ТЕЛЕФОНА     • 20 монет"), b -> ClassMathClientNetwork.buyShopOffer(0))
+                .dimensions(cx - 145, top, 290, 27).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("✎  ЗАПАСНАЯ БУМАГА             • 5 монет"), b -> ClassMathClientNetwork.buyShopOffer(1))
+                .dimensions(cx - 145, top + 33, 290, 27).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("✦  ТАЛОН СПОКОЙСТВИЯ          • 25 монет"), b -> ClassMathClientNetwork.buyShopOffer(2))
+                .dimensions(cx - 145, top + 66, 290, 27).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), b -> close())
                 .dimensions(cx - 48, top + 97, 96, 20).build());
     }

@@ -42,7 +42,7 @@ public final class ExamScreen extends Screen {
                 client.setScreen(new ExamScreen(seed, difficulty, total, question));
             }).dimensions(panelLeft + 20 + col * (answerWidth + gap), panelTop + 111 + row * 27,
                     answerWidth, 22).build();
-            button.active = chosen < 0;
+            button.active = true;
             addDrawableChild(button);
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("← Назад"), button -> goTo(question - 1))

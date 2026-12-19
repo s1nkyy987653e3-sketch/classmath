@@ -156,6 +156,14 @@ public final class ClassMathMap {
         }
     }
 
+    public static void resetTeacherToFront(ServerWorld world) {
+        for (ClassMathNpcEntity teacher : world.getEntitiesByClass(ClassMathNpcEntity.class,
+                new Box(-32, FLOOR_Y, -32, 32, FLOOR_Y + 12, 32), ClassMathNpcEntity::isTeacher)) {
+            positionTeacher(world, teacher);
+            break;
+        }
+    }
+
     private static void positionTeacher(ServerWorld world, ClassMathNpcEntity teacher) {
         if (teacher.hasVehicle()) teacher.stopRiding();
         teacher.setAiDisabled(true);
@@ -414,7 +422,7 @@ public final class ClassMathMap {
         student.setStyle(spawnedStudentStyle % 6);
         student.setBehavior(spawnedStudentStyle % 4);
         spawnedStudentStyle++;
-        student.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
+        student.refreshPositionAndAngles(x, y, z, 0.0f, 0.0f);
         student.setAiDisabled(true);
         student.setCustomName(Text.literal("§7Ученик 9 «Б»"));
         student.setCustomNameVisible(false);

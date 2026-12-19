@@ -58,6 +58,7 @@ public final class ClassMathGame {
         elapsedTicks = 0;
         transitioning.clear();
         players.clear();
+        ClassMathMap.resetTeacherToFront(world);
         ClassMathMap.sendParticipantsToSeats(world);
         int index = 0;
         double[] seatX = {-8.5, -3.5, 3.5, 8.5};
@@ -159,6 +160,7 @@ public final class ClassMathGame {
             return;
         }
         state.hasSheet = true;
+        state.returningToSeatTicks = 20 * 12;
         player.giveItemStack(new ItemStack(ClassMathItems.EXAM_SHEET));
         player.sendMessage(Text.literal("§aТелефон сдан. Листок появился — открой его из инвентаря. Вернись к своей парте, чтобы сесть."), false);
     }
@@ -220,9 +222,17 @@ public final class ClassMathGame {
 
     public static void submitAnswer(ServerPlayerEntity player, int question, int selected) {
         PlayerState state = players.get(player.getUuid());
-        if (phase != Phase.ACTIVE || state == null || !state.hasSheet || state.eliminated || state.finished) return;
-        if (question < 0 || question >= ClassMathOptions.tasks || selected < 0 || selected > 3 || !state.answered.add(question)) return;
+        if (phase != Phase.ACTIVE || state == null || !state.hasSheet || state.eliminated) return;
+        if (question < 0 || question >= ClassMathOptions.tasks || selected < 0 || selected > 3) return;
+        int previous = state.choices.getOrDefault(question, -1);
+        if (previous == selected) return;
+        state.choices.put(question, selected);
+        state.answered.add(question);
         boolean correct = ClassMathProblem.create(world.getSeed(), question, ClassMathOptions.difficulty).correct == selected;
+        if (previous >= 0) {
+            boolean wasCorrect = ClassMathProblem.create(world.getSeed(), question, ClassMathOptions.difficulty).correct == previous;
+            if (wasCorrect) state.correct = Math.max(0, state.correct - 1);
+        }
         if (correct) {
             state.correct++;
             state.streak++;
@@ -243,9 +253,8 @@ public final class ClassMathGame {
             state.suspicion = Math.min(100, state.suspicion + penalty);
             player.sendMessage(Text.literal("§cНеверно. Ошибок: " + state.mistakes + "; подозрительность +" + penalty + "%. Серия прервана."), true);
         }
-        if (state.correct >= ClassMathOptions.requiredPoints()) {
-            state.finished = true;
-            player.sendMessage(Text.literal("§6Цель достигнута: " + ClassMathOptions.requiredPoints() + " баллов. Дождись конца раунда."), false);
+        if (state.correct >= ClassMathOptions.requiredPoints() && previous < 0) {
+            player.sendMessage(Text.literal("§6Цель достигнута: " + ClassMathOptions.requiredPoints() + " баллов. Раунд продолжается — можно исправлять ответы или сдать работу."), false);
         }
     }
 
@@ -395,6 +404,12 @@ public final class ClassMathGame {
             boolean grace = elapsedTicks < 100;
             if (away) {
                 player.setPose(net.minecraft.entity.EntityPose.STANDING);
+                if (state.returningToSeatTicks > 0) {
+                    state.returningToSeatTicks--;
+                    ClassMathNetwork.sendRoundStatus(player, (int) state.suspicion, Math.max(0, roundTicks() - elapsedTicks) / 20,
+                            state.correct, ClassMathOptions.requiredPoints());
+                    continue;
+                }
                 double distance = horizontalDistance(player.getX(), player.getZ(), state.seatX, state.seatZ);
                 double movement = Math.sqrt(player.getVelocity().x * player.getVelocity().x + player.getVelocity().z * player.getVelocity().z);
                 if (!grace) state.suspicion = Math.min(100, state.suspicion + (distance > 8 ? 0.16 : 0.08));
@@ -403,6 +418,7 @@ public final class ClassMathGame {
                 if (airborne) state.suspicion = Math.min(100, state.suspicion + 0.55);
                 if (state.warningTicks > 0) state.riskyAction = true;
             } else {
+                state.returningToSeatTicks = 0;
                 player.setPose(net.minecraft.entity.EntityPose.SITTING);
                 state.suspicion = Math.max(0, state.suspicion - (state.warningTicks > 0 ? 0.03 : 0.09));
             }
@@ -541,6 +557,14 @@ public final class ClassMathGame {
                 player.sendMessage(Text.literal("§7Стойка с изумрудом — новый раунд; золото/лазурит — магазин."), false);
             }
             ClassMathNetwork.sendRoundStatus(player, 0, 0, 0, 0);
+            boolean needsPhone = state != null && state.hasSheet;
+            for (int slot = 0; slot < player.getInventory().size(); slot++) {
+                ItemStack stack = player.getInventory().getStack(slot);
+                if (stack.isOf(ClassMathItems.EXAM_SHEET) || stack.isOf(ClassMathItems.CRUMPLED_PAPER)
+                        || (needsPhone && stack.isOf(ClassMathItems.PHONE)))
+                    player.getInventory().setStack(slot, ItemStack.EMPTY);
+            }
+            if (needsPhone) player.giveItemStack(new ItemStack(ClassMathItems.PHONE));
             ClassMathMap.sendToLobby(world, player);
         }
         saveProfiles();
@@ -549,8 +573,9 @@ public final class ClassMathGame {
     private static final class PlayerState {
         final double seatX, seatZ;
         final Set<Integer> answered = new HashSet<>();
+        final Map<Integer, Integer> choices = new HashMap<>();
         double suspicion;
-        int warningTicks, correct, coinsEarned, phoneUses, phoneUseLimit = 1, streak, bestStreak, mistakes, calmVouchers;
+        int warningTicks, returningToSeatTicks, correct, coinsEarned, phoneUses, phoneUseLimit = 1, streak, bestStreak, mistakes, calmVouchers;
         boolean hasSheet, eliminated, finished, riskyAction, startedWithPhone;
         String name;
         PlayerState(double seatX, double seatZ, String name) { this.seatX = seatX; this.seatZ = seatZ; this.name = name; }
