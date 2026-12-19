@@ -43,7 +43,7 @@ public final class ClassMathSetupScreen extends Screen {
         }).dimensions(cx - 150, y + 87, 300, 22).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Новый мир →"), button -> {
             ClassMathOptions.startRequested = true;
-            CreateWorldScreen.create(client, this).thenAccept(screen -> client.execute(() -> client.setScreen(screen)));
+            CreateWorldScreen.create(client, this);
         }).dimensions(cx - 150, y + 126, 146, 24).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Мои миры"), button -> {
             ClassMathOptions.startRequested = false;
