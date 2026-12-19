@@ -44,6 +44,7 @@ public final class ClassMathMap {
             return;
         }
         ensureTeacherSeated(world);
+        ensureStudentsSeated(world);
         int joined = world.getPlayers().size();
         int required = ClassMathOptions.coop ? ClassMathOptions.players : 1;
         if (joined < required) {
@@ -63,8 +64,9 @@ public final class ClassMathMap {
 
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
         int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
-        double[] xs = {-8.0, -1.0, 6.0, 8.0};
-        double x = xs[seat], z = 11.5;
+        double[] xs = {-7.5, -0.5, 6.5, 8.5};
+        double[] zs = {11.5, 11.5, 11.5, 11.5};
+        double x = xs[seat], z = zs[seat];
         player.teleport(world, x, FLOOR_Y + 1, z, 180.0f, 0.0f);
         ArmorStandEntity oldAnchor = seatAnchors.remove(player.getUuid());
         if (oldAnchor != null) oldAnchor.discard();
@@ -117,9 +119,23 @@ public final class ClassMathMap {
         }
     }
 
+    private static void ensureStudentsSeated(ServerWorld world) {
+        for (ClassMathNpcEntity npc : world.getEntitiesByClass(ClassMathNpcEntity.class,
+                new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
+                entity -> !entity.isTeacher())) {
+            if (npc.getVehicle() != null) continue;
+            ArmorStandEntity anchor = newSeatAnchor(world, npc.getX(), FLOOR_Y, npc.getZ());
+            if (anchor != null) {
+                npc.setAiDisabled(true);
+                seatAnchors.put(npc.getUuid(), anchor);
+                npc.startRiding(anchor, true);
+            }
+        }
+    }
+
     private static void seatTeacher(ServerWorld world, ClassMathNpcEntity teacher) {
         if (teacher.getVehicle() != null) return;
-        teacherSeatAnchor = newSeatAnchor(world, 0.5, FLOOR_Y, -3.5);
+        teacherSeatAnchor = newSeatAnchor(world, 0.5, FLOOR_Y, -2.5);
         if (teacherSeatAnchor != null) {
             teacher.setAiDisabled(true);
             teacher.startRiding(teacherSeatAnchor, true);
@@ -139,7 +155,7 @@ public final class ClassMathMap {
         for (ClassMathNpcEntity teacher : world.getEntitiesByClass(ClassMathNpcEntity.class,
                 new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
-            if (teacher.squaredDistanceTo(0.5, FLOOR_Y + 1, -3.5) <= 2.25) {
+            if (teacher.squaredDistanceTo(0.5, FLOOR_Y + 1, -2.5) <= 2.25) {
                 teacher.getNavigation().stop();
                 seatTeacher(world, teacher);
             }
@@ -205,10 +221,10 @@ public final class ClassMathMap {
         buildLobby(world);
         buildLobbyCorridor(world);
         world.setBlockState(MAP_MARKER, Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
-        spawnTeacher(world, 0.5, FLOOR_Y + 1, -3.5);
-        spawnStudent(world, -9.5, FLOOR_Y + 1, -1.5);
-        spawnStudent(world, 9.5, FLOOR_Y + 1, 3.5);
-        spawnStudent(world, -9.5, FLOOR_Y + 1, 7.5);
+        spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
+        spawnStudent(world, -7.5, FLOOR_Y + 1, -0.5);
+        spawnStudent(world, 7.5, FLOOR_Y + 1, 3.5);
+        spawnStudent(world, -7.5, FLOOR_Y + 1, 7.5);
     }
 
     private static void buildLobby(ServerWorld world) {
@@ -259,7 +275,7 @@ public final class ClassMathMap {
         ClassMathNpcEntity teacher = ClassMathEntities.CLASSROOM_NPC.create(world);
         if (teacher == null) return;
         teacher.setTeacher(true);
-        teacher.refreshPositionAndAngles(x, y, z, 0.0f, 0.0f);
+        teacher.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
         teacher.setAiDisabled(true);
         teacher.setCustomName(Text.literal("§fУчитель математики"));
         teacher.setCustomNameVisible(true);
@@ -278,5 +294,10 @@ public final class ClassMathMap {
         student.setCustomNameVisible(false);
         student.setPersistent();
         world.spawnEntity(student);
+        ArmorStandEntity anchor = newSeatAnchor(world, x, FLOOR_Y, z);
+        if (anchor != null) {
+            seatAnchors.put(student.getUuid(), anchor);
+            student.startRiding(anchor, true);
+        }
     }
 }
