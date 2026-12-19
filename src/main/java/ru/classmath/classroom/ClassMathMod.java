@@ -21,6 +21,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.state.StateManager;
+import net.minecraft.state.property.Properties;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
@@ -43,11 +44,16 @@ public class ClassMathMod implements ModInitializer {
     private static final String[] DIRECTIONAL = {"student_desk", "student_chair", "teacher_desk", "teacher_chair"};
 
     @Override public void onInitialize() {
-        for (String id : new String[]{"student_desk","student_chair","teacher_desk","teacher_chair","chalkboard","cabinet","bookshelf","display_screen","ceiling_light","wall_clock","potted_tree","paper_stack"}) {
-            AbstractBlock.Settings settings = ("ceiling_light".equals(id)
+        for (String id : new String[]{"student_desk","student_chair","teacher_desk","teacher_chair","chalkboard","cabinet","bookshelf","display_screen","ceiling_light","wall_clock","potted_tree","paper_stack","classroom_floor","classroom_wall","chalkboard_wall","ceiling_panel","classroom_door"}) {
+            boolean light = "ceiling_light".equals(id);
+            boolean solidRoomBlock = id.startsWith("classroom_") || "chalkboard_wall".equals(id) || "ceiling_panel".equals(id);
+            AbstractBlock.Settings settings = (light
                     ? AbstractBlock.Settings.copy(Blocks.SEA_LANTERN)
-                    : AbstractBlock.Settings.copy(Blocks.OAK_PLANKS)).strength(1.5f).nonOpaque();
-            Block block = isDirectional(id) ? new FacingFurnitureBlock(id, settings) : new Block(settings);
+                    : AbstractBlock.Settings.copy(solidRoomBlock ? Blocks.WHITE_CONCRETE : Blocks.OAK_PLANKS))
+                    .strength(1.5f);
+            if (!solidRoomBlock) settings = settings.nonOpaque();
+            Block block = isDirectional(id) ? new FacingFurnitureBlock(id, settings)
+                    : "classroom_door".equals(id) ? new ClassroomDoorBlock(settings) : new Block(settings);
             Registry.register(Registries.BLOCK, new Identifier(MOD_ID, id), block);
             Registry.register(Registries.ITEM, new Identifier(MOD_ID, id), new BlockItem(block, new Item.Settings()));
             CLASSROOM_BLOCKS.add(block);
@@ -116,6 +122,15 @@ public class ClassMathMod implements ModInitializer {
     private static boolean isDirectional(String id) {
         for (String candidate : DIRECTIONAL) if (candidate.equals(id)) return true;
         return false;
+    }
+
+    private static final class ClassroomDoorBlock extends Block {
+        private static final net.minecraft.state.property.EnumProperty<net.minecraft.block.enums.DoubleBlockHalf> HALF = Properties.DOUBLE_BLOCK_HALF;
+        ClassroomDoorBlock(Settings settings) {
+            super(settings);
+            setDefaultState(getStateManager().getDefaultState().with(HALF, net.minecraft.block.enums.DoubleBlockHalf.LOWER));
+        }
+        @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(HALF); }
     }
 
     private static final class FacingFurnitureBlock extends HorizontalFacingBlock {

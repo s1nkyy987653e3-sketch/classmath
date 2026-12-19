@@ -10,7 +10,10 @@ public final class ClassMathNpcRenderer extends MobEntityRenderer<ClassMathNpcEn
     private static final Identifier[] STUDENTS = {
             new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_1.png"),
             new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_2.png"),
-            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_3.png")
+            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_3.png"),
+            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_4.png"),
+            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_5.png"),
+            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_6.png")
     };
     private static final Identifier TEACHER = new Identifier(ClassMathMod.MOD_ID, "textures/entity/teacher.png");
 

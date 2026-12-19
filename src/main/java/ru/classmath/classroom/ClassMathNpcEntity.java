@@ -16,6 +16,8 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
             ClassMathNpcEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Integer> STYLE = DataTracker.registerData(
             ClassMathNpcEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Integer> BEHAVIOR = DataTracker.registerData(
+            ClassMathNpcEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     public ClassMathNpcEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -33,22 +35,27 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
         super.initDataTracker();
         dataTracker.startTracking(TEACHER, false);
         dataTracker.startTracking(STYLE, 0);
+        dataTracker.startTracking(BEHAVIOR, 0);
     }
 
     public void setTeacher(boolean teacher) { dataTracker.set(TEACHER, teacher); }
     public boolean isTeacher() { return dataTracker.get(TEACHER); }
-    public void setStyle(int style) { dataTracker.set(STYLE, Math.floorMod(style, 3)); }
+    public void setStyle(int style) { dataTracker.set(STYLE, Math.floorMod(style, 6)); }
     public int getStyle() { return dataTracker.get(STYLE); }
+    public void setBehavior(int behavior) { dataTracker.set(BEHAVIOR, Math.floorMod(behavior, 4)); }
+    public int getBehavior() { return dataTracker.get(BEHAVIOR); }
 
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("ClassMathTeacher", isTeacher());
         nbt.putInt("ClassMathStyle", getStyle());
+        nbt.putInt("ClassMathBehavior", getBehavior());
     }
 
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         setTeacher(nbt.getBoolean("ClassMathTeacher"));
         setStyle(nbt.getInt("ClassMathStyle"));
+        setBehavior(nbt.getInt("ClassMathBehavior"));
     }
 }

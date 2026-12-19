@@ -14,5 +14,10 @@
   "block.classmath.paper_stack": "Стопка листов",
   "item.classmath.phone": "Телефон",
   "item.classmath.exam_sheet": "Пробник по математике",
-  "item.classmath.crumpled_paper": "Смятая бумажка"
+  "item.classmath.crumpled_paper": "Смятая бумажка",
+  "block.classmath.classroom_floor": "Плитка школьного пола",
+  "block.classmath.classroom_wall": "Светлая штукатурка",
+  "block.classmath.chalkboard_wall": "Зелёная стена у доски",
+  "block.classmath.ceiling_panel": "Потолочная панель",
+  "block.classmath.classroom_door": "Закрытая дверь кабинета"
 }

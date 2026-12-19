@@ -26,8 +26,11 @@ def skin(kind, variant=0):
         ((235, 190, 148, 255), (247, 207, 169, 255), (105, 67, 38, 255), (145, 96, 53, 255), (78, 117, 69, 255), (106, 151, 84, 255), (55, 72, 78, 255), (77, 94, 96, 255)),
         ((210, 168, 126, 255), (232, 190, 146, 255), (45, 37, 34, 255), (80, 67, 57, 255), (57, 96, 135, 255), (82, 128, 165, 255), (45, 55, 72, 255), (67, 80, 100, 255)),
         ((244, 204, 164, 255), (252, 219, 183, 255), (177, 130, 66, 255), (215, 172, 96, 255), (133, 61, 68, 255), (173, 82, 86, 255), (63, 65, 74, 255), (90, 92, 101, 255)),
+        ((226, 184, 153, 255), (245, 207, 178, 255), (55, 43, 39, 255), (91, 68, 53, 255), (58, 83, 63, 255), (91, 116, 78, 255), (57, 62, 68, 255), (77, 82, 89, 255)),
+        ((196, 145, 111, 255), (221, 173, 135, 255), (31, 28, 28, 255), (68, 58, 53, 255), (112, 104, 91, 255), (151, 142, 126, 255), (50, 57, 67, 255), (74, 83, 94, 255)),
+        ((237, 197, 164, 255), (252, 219, 187, 255), (130, 77, 50, 255), (174, 111, 67, 255), (65, 77, 112, 255), (93, 111, 146, 255), (64, 59, 62, 255), (87, 81, 84, 255)),
     ]
-    sf, sfl, sh, shl, ss, ssh, sp, sph = student_styles[variant % 3]
+    sf, sfl, sh, shl, ss, ssh, sp, sph = student_styles[variant % len(student_styles)]
     face = (205, 158, 116, 255) if is_teacher else sf
     face_light = (227, 181, 137, 255) if is_teacher else sfl
     hair = (57, 39, 32, 255) if is_teacher else sh
@@ -91,7 +94,7 @@ def skin(kind, variant=0):
     return img
 
 OUT.mkdir(parents=True, exist_ok=True)
-for style in range(3):
+for style in range(6):
     png(OUT / f"student_{style + 1}.png", skin("student", style))
 png(OUT / "teacher.png", skin("teacher"))
-print(f"Generated three student skins and one teacher skin in {OUT}")
+print(f"Generated six student skins and one teacher skin in {OUT}")

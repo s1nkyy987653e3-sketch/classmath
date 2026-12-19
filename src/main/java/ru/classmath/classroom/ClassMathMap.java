@@ -28,7 +28,6 @@ public final class ClassMathMap {
     private static final int X_MIN = -12, X_MAX = 12, Z_MIN = -10, Z_MAX = 12;
     private static final int LOBBY_X_MIN = 21, LOBBY_X_MAX = 34, LOBBY_Z_MIN = -14, LOBBY_Z_MAX = 0;
     private static final Map<UUID, ArmorStandEntity> seatAnchors = new HashMap<>();
-    private static ArmorStandEntity teacherSeatAnchor;
     private static boolean teacherReturning;
     private static int spawnedStudentStyle;
 
@@ -50,7 +49,7 @@ public final class ClassMathMap {
             return;
         }
         ensureClassroomActors(world);
-        ensureTeacherSeated(world);
+        ensureTeacherAtFront(world);
         ensureStudentsSeated(world);
         int joined = world.getPlayers().size();
         int required = ClassMathOptions.coop ? ClassMathOptions.players : 1;
@@ -71,8 +70,8 @@ public final class ClassMathMap {
 
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
         int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
-        double[] xs = {-7.5, -0.5, 6.5, -0.5};
-        double[] zs = {7.5, 7.5, 7.5, 3.5};
+        double[] xs = {-8.5, -3.5, 3.5, 8.5};
+        double[] zs = {7.5, 7.5, 7.5, 7.5};
         double x = xs[seat], z = zs[seat];
         player.teleport(world, x, FLOOR_Y + 1, z, 180.0f, 0.0f);
         ArmorStandEntity oldAnchor = seatAnchors.remove(player.getUuid());
@@ -100,8 +99,6 @@ public final class ClassMathMap {
     public static void clearSeatAnchors() {
         for (ArmorStandEntity anchor : seatAnchors.values()) anchor.discard();
         seatAnchors.clear();
-        if (teacherSeatAnchor != null) teacherSeatAnchor.discard();
-        teacherSeatAnchor = null;
         teacherReturning = false;
     }
 
@@ -119,31 +116,33 @@ public final class ClassMathMap {
 
     private static void ensureClassroomActors(ServerWorld world) {
         Box room = new Box(X_MIN - 2, FLOOR_Y, Z_MIN - 2, X_MAX + 2, FLOOR_Y + 12, Z_MAX + 2);
-        for (ArmorStandEntity oldSeat : world.getEntitiesByClass(ArmorStandEntity.class, room, entity -> true)) oldSeat.discard();
+        for (ArmorStandEntity oldSeat : world.getEntitiesByClass(ArmorStandEntity.class, room, entity -> entity.isInvisible() && entity.isInvulnerable())) oldSeat.discard();
         seatAnchors.clear();
-        teacherSeatAnchor = null;
+        teacherReturning = false;
         for (VillagerEntity old : world.getEntitiesByClass(VillagerEntity.class, room,
                 v -> v.getCustomName() != null && (v.getCustomName().getString().contains("Ученик")
                         || v.getCustomName().getString().contains("Учитель")))) old.discard();
         java.util.List<ClassMathNpcEntity> actors = world.getEntitiesByClass(ClassMathNpcEntity.class, room, entity -> true);
-        boolean hasTeacher = actors.stream().anyMatch(ClassMathNpcEntity::isTeacher);
+        java.util.List<ClassMathNpcEntity> teachers = actors.stream().filter(ClassMathNpcEntity::isTeacher).toList();
         for (ClassMathNpcEntity actor : actors) if (!actor.isTeacher()) actor.discard();
-        if (!hasTeacher) spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
-        // Four rear seats and one centre seat are reserved for players; NPCs use the other eight.
-        double[][] studentSeats = {
-                {-7.5, -4.5}, {-0.5, -4.5}, {6.5, -4.5},
-                {-7.5, -0.5}, {-0.5, -0.5}, {6.5, -0.5},
-                {-7.5, 3.5}, {6.5, 3.5}
-        };
+        if (teachers.isEmpty()) spawnTeacher(world, 0.5, FLOOR_Y + 1, -6.5);
+        else for (int i = 1; i < teachers.size(); i++) teachers.get(i).discard();
+        // A four-column by five-row plan. The last row is reserved for up to four players.
         spawnedStudentStyle = 0;
-        for (double[] seat : studentSeats) spawnStudent(world, seat[0], FLOOR_Y + 1, seat[1]);
+        int[] deskX = {-9, -4, 3, 8};
+        int[] deskZ = {-7, -4, -1, 2, 5};
+        for (int row = 0; row < deskZ.length - 1; row++) for (int col = 0; col < deskX.length; col++) {
+            double x = deskX[col] + 0.5;
+            double z = deskZ[row] + 2.5;
+            spawnStudent(world, x, FLOOR_Y + 1, z);
+        }
     }
 
-    private static void ensureTeacherSeated(ServerWorld world) {
+    private static void ensureTeacherAtFront(ServerWorld world) {
         for (ClassMathNpcEntity teacher : world.getEntitiesByClass(ClassMathNpcEntity.class,
                 new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
-            seatTeacher(world, teacher);
+            positionTeacher(world, teacher);
             return;
         }
     }
@@ -157,11 +156,11 @@ public final class ClassMathMap {
         }
     }
 
-    private static void seatTeacher(ServerWorld world, ClassMathNpcEntity teacher) {
+    private static void positionTeacher(ServerWorld world, ClassMathNpcEntity teacher) {
         if (teacher.hasVehicle()) teacher.stopRiding();
         teacher.setAiDisabled(true);
-        teacher.setPose(EntityPose.SITTING);
-        teacher.refreshPositionAndAngles(0.5, FLOOR_Y + 1, -2.5, 180.0f, 0.0f);
+        teacher.setPose(EntityPose.STANDING);
+        teacher.refreshPositionAndAngles(0.5, FLOOR_Y + 1, -6.5, 0.0f, 0.0f);
         teacherReturning = false;
     }
 
@@ -175,9 +174,9 @@ public final class ClassMathMap {
         for (ClassMathNpcEntity teacher : world.getEntitiesByClass(ClassMathNpcEntity.class,
                 new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
-            if (teacher.squaredDistanceTo(0.5, FLOOR_Y + 1, -2.5) <= 2.25) {
+            if (teacher.squaredDistanceTo(0.5, FLOOR_Y + 1, -6.5) <= 2.25) {
                 teacher.getNavigation().stop();
-                seatTeacher(world, teacher);
+                positionTeacher(world, teacher);
             }
             return;
         }
@@ -196,26 +195,26 @@ public final class ClassMathMap {
         for (int x = xMin; x <= xMax; x += step) for (int z = zMin; z <= zMax; z += step) {
             int surface = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
             for (int y = surface; y < FLOOR_Y; y++)
-                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_LISTENERS);
         }
         for (int x : new int[]{xMin, xMax}) for (int z = zMin; z <= zMax; z += step) {
             int surface = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
             for (int y = surface; y < FLOOR_Y; y++)
-                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_LISTENERS);
         }
         for (int z : new int[]{zMin, zMax}) for (int x = xMin; x <= xMax; x += step) {
             int surface = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
             for (int y = surface; y < FLOOR_Y; y++)
-                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_LISTENERS);
         }
     }
 
-    private static BlockPos markerPos() { return new BlockPos(X_MAX - 2, FLOOR_Y - 1, Z_MAX); }
+    private static BlockPos markerPos() { return new BlockPos(X_MAX - 3, FLOOR_Y - 1, Z_MAX); }
 
     private static int findExistingFloor(ServerWorld world) {
         int maxY = world.getTopY();
         // Current and recent markers first; the 0.19 marker sat one block lower than intended.
-        for (int x : new int[]{X_MAX - 2, X_MAX - 1}) for (int y = 40; y < maxY; y++)
+        for (int x : new int[]{X_MAX - 3, X_MAX - 2, X_MAX - 1}) for (int y = 40; y < maxY; y++)
             if (world.getBlockState(new BlockPos(x, y, Z_MAX)).isOf(Blocks.LODESTONE)) return y + 1;
         for (int y = maxY - 1; y >= 40; y--) {
             if (world.getBlockState(new BlockPos(X_MAX, y, Z_MAX)).isOf(Blocks.LODESTONE)) {
@@ -244,7 +243,7 @@ public final class ClassMathMap {
                 BlockPos pos = new BlockPos(x, y, z);
                 Identifier id = Registries.BLOCK.getId(world.getBlockState(pos).getBlock());
                 if (id.getNamespace().equals(ClassMathMod.MOD_ID))
-                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
             }
     }
 
@@ -252,52 +251,53 @@ public final class ClassMathMap {
         clearOldClassroomFurniture(world);
         spawnedStudentStyle = 0;
         buildSupportPillars(world);
-        BlockState floor = Blocks.SMOOTH_STONE.getDefaultState();
-        BlockState wall = Blocks.WHITE_CONCRETE.getDefaultState();
-        BlockState greenWall = Blocks.GREEN_TERRACOTTA.getDefaultState();
-        BlockState ceiling = Blocks.QUARTZ_BLOCK.getDefaultState();
+        BlockState floor = classBlock("classroom_floor").getDefaultState();
+        BlockState wall = classBlock("classroom_wall").getDefaultState();
+        BlockState greenWall = classBlock("chalkboard_wall").getDefaultState();
+        BlockState ceiling = classBlock("ceiling_panel").getDefaultState();
         for (int x = X_MIN; x <= X_MAX; x++) for (int z = Z_MIN; z <= Z_MAX; z++) {
             for (int y = FLOOR_Y + 1; y < FLOOR_Y + 7; y++)
-                world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
-            world.setBlockState(new BlockPos(x, FLOOR_Y, z), floor, Block.NOTIFY_ALL);
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), ceiling, Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+            world.setBlockState(new BlockPos(x, FLOOR_Y, z), floor, Block.NOTIFY_LISTENERS);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), ceiling, Block.NOTIFY_LISTENERS);
         }
         for (int y = FLOOR_Y + 1; y < FLOOR_Y + 7; y++) {
             for (int x = X_MIN; x <= X_MAX; x++) {
-                world.setBlockState(new BlockPos(x, y, Z_MIN), x > -11 && x < 11 && y < FLOOR_Y + 6 ? greenWall : wall, Block.NOTIFY_ALL);
-                world.setBlockState(new BlockPos(x, y, Z_MAX), wall, Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, Z_MIN), x > -7 && x < 8 && y < FLOOR_Y + 6 ? greenWall : wall, Block.NOTIFY_LISTENERS);
+                world.setBlockState(new BlockPos(x, y, Z_MAX), wall, Block.NOTIFY_LISTENERS);
             }
             for (int z = Z_MIN; z <= Z_MAX; z++) {
-                world.setBlockState(new BlockPos(X_MIN, y, z), wall, Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(X_MIN, y, z), wall, Block.NOTIFY_LISTENERS);
                 // A wide window bank along the classroom's right-hand wall.
                 BlockState right = y >= FLOOR_Y + 2 && y <= FLOOR_Y + 5 && z > -10 && z < 12
                         ? Blocks.LIGHT_BLUE_STAINED_GLASS.getDefaultState() : wall;
-                world.setBlockState(new BlockPos(X_MAX, y, z), right, Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(X_MAX, y, z), right, Block.NOTIFY_LISTENERS);
             }
         }
-        // Fake a bright courtyard beyond the glazing: the classroom is a self-contained scene,
-        // not a window into the random forest/terrain of the host world.
-        for (int z = -7; z < 12; z++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 5; y++) {
-            BlockState backdrop = ((z + y) & 1) == 0 ? Blocks.LIGHT_BLUE_CONCRETE.getDefaultState()
-                    : Blocks.WHITE_CONCRETE.getDefaultState();
-            world.setBlockState(new BlockPos(X_MAX + 1, y, z), backdrop, Block.NOTIFY_ALL);
-        }
+        // A soft, uninterrupted exterior tone behind the broad classroom windows.
+        for (int z = -9; z < Z_MAX; z++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 5; y++)
+            world.setBlockState(new BlockPos(X_MAX + 1, y, z), Blocks.LIGHT_BLUE_CONCRETE.getDefaultState(), Block.NOTIFY_LISTENERS);
+        for (int y : new int[]{FLOOR_Y + 1, FLOOR_Y + 6}) for (int z = -9; z <= Z_MAX; z++)
+            world.setBlockState(new BlockPos(X_MAX, y, z), Blocks.LIGHT_GRAY_CONCRETE.getDefaultState(), Block.NOTIFY_LISTENERS);
+        for (int z = -9; z <= Z_MAX; z += 4) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 5; y++)
+            world.setBlockState(new BlockPos(X_MAX, y, z), Blocks.WHITE_CONCRETE.getDefaultState(), Block.NOTIFY_LISTENERS);
         // Green feature wall and front teaching area.
-        for (int x = -7; x <= 7; x++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 4; y++)
-            world.setBlockState(new BlockPos(x, y, Z_MIN + 1), Blocks.GREEN_TERRACOTTA.getDefaultState(), Block.NOTIFY_ALL);
-        for (int x : new int[]{-10, -8, -6, 6, 8, 10})
-            put(world, "cabinet", x, FLOOR_Y + 1, Z_MIN + 1, Direction.SOUTH);
-        put(world, "chalkboard", 0, FLOOR_Y + 2, Z_MIN + 2, Direction.SOUTH);
-        world.setBlockState(new BlockPos(-7, FLOOR_Y + 1, Z_MIN + 2), Blocks.BLACK_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
-        world.setBlockState(new BlockPos(-7, FLOOR_Y + 2, Z_MIN + 2), Blocks.BLACK_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
+        for (int x = -7; x <= 7; x++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 5; y++)
+            world.setBlockState(new BlockPos(x, y, Z_MIN + 1), classBlock("chalkboard_wall").getDefaultState(), Block.NOTIFY_LISTENERS);
+        for (int x = -10; x <= -4; x++) put(world, "cabinet", x, FLOOR_Y + 1, Z_MIN + 1, Direction.SOUTH);
+        for (int x = 2; x <= 10; x++) put(world, "cabinet", x, FLOOR_Y + 1, Z_MIN + 1, Direction.SOUTH);
+        // Multiple framed panels create a room-sized board and a wide teaching display.
+        for (int x = -2; x <= 1; x++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 3; y++)
+            put(world, "chalkboard", x, y, Z_MIN + 2, Direction.SOUTH);
+        for (int x = -7; x <= -5; x++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 3; y++)
+            put(world, "display_screen", x, y, Z_MIN + 2, Direction.SOUTH);
         put(world, "teacher_desk", 0, FLOOR_Y + 1, Z_MIN + 5, Direction.SOUTH);
-        put(world, "teacher_chair", 0, FLOOR_Y + 1, Z_MIN + 7, Direction.SOUTH);
-        // Four compact rows face the board; each desk has a matching chair.
-        for (int row = 0; row < 4; row++) for (int col = 0; col < 3; col++) {
-            int x = -8 + col * 7;
-            int z = -7 + row * 4;
+        put(world, "teacher_chair", 0, FLOOR_Y + 1, Z_MIN + 3, Direction.SOUTH);
+        // Four-column by five-row seating. Tables are two blocks wide; aisle gaps remain between columns.
+        int[] deskColumns = {-9, -4, 3, 8};
+        int[] deskRows = {-7, -4, -1, 2, 5};
+        for (int z : deskRows) for (int x : deskColumns) {
             put(world, "student_desk", x, FLOOR_Y + 1, z, Direction.NORTH);
-            // One chair per desk, directly behind it, with a clear central aisle.
             put(world, "student_chair", x, FLOOR_Y + 1, z + 2, Direction.NORTH);
         }
         // Storage at the back, plus ceiling lights and a clock.
@@ -307,73 +307,90 @@ public final class ClassMathMap {
         put(world, "wall_clock", 9, FLOOR_Y + 4, Z_MIN + 1, Direction.NORTH);
         buildLobby(world);
         buildLobbyCorridor(world);
-        world.setBlockState(markerPos(), Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
-        spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
+        world.setBlockState(markerPos(), Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_LISTENERS);
+        spawnTeacher(world, 0.5, FLOOR_Y + 1, -6.5);
         // Students are seated by ensureClassroomActors after the room is built.
     }
 
     private static void buildLobby(ServerWorld world) {
         for (int x = LOBBY_X_MIN; x <= LOBBY_X_MAX; x++) for (int z = LOBBY_Z_MIN; z <= LOBBY_Z_MAX; z++) {
             for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++)
-                world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
-            world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+            world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_LISTENERS);
             if (x == LOBBY_X_MIN || x == LOBBY_X_MAX || z == LOBBY_Z_MIN || z == LOBBY_Z_MAX) {
                 for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++)
-                    world.setBlockState(new BlockPos(x, y, z), y == FLOOR_Y + 1 ? Blocks.GREEN_TERRACOTTA.getDefaultState() : Blocks.WHITE_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
+                    world.setBlockState(new BlockPos(x, y, z), y == FLOOR_Y + 1 ? Blocks.GREEN_TERRACOTTA.getDefaultState() : Blocks.WHITE_CONCRETE.getDefaultState(), Block.NOTIFY_LISTENERS);
             }
         }
         for (int x = 23; x <= 32; x += 3) {
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -13), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_ALL);
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -1), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -13), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_LISTENERS);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 1, -1), Blocks.SEA_LANTERN.getDefaultState(), Block.NOTIFY_LISTENERS);
         }
         for (int x = LOBBY_X_MIN; x <= LOBBY_X_MAX; x++) for (int z = LOBBY_Z_MIN; z <= LOBBY_Z_MAX; z++)
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
-        world.setBlockState(new BlockPos(29, FLOOR_Y + 1, -7), Blocks.EMERALD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
-        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -6), Blocks.GOLD_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
-        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -9), Blocks.LAPIS_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+        world.setBlockState(new BlockPos(29, FLOOR_Y + 1, -7), Blocks.EMERALD_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -6), Blocks.GOLD_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+        world.setBlockState(new BlockPos(32, FLOOR_Y + 1, -9), Blocks.LAPIS_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
     }
 
     private static void buildLobbyCorridor(ServerWorld world) {
         for (int z = -12; z <= -8; z++) for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++)
-            world.setBlockState(new BlockPos(X_MAX, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(X_MAX, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
         for (int x = X_MAX; x <= LOBBY_X_MIN; x++) for (int z = -12; z <= -8; z++) {
-            world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.LIGHT_GRAY_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(x, FLOOR_Y, z), Blocks.LIGHT_GRAY_CONCRETE.getDefaultState(), Block.NOTIFY_LISTENERS);
             for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 6; y++) {
                 boolean side = (z == -12 || z == -8) && x != X_MAX && x != LOBBY_X_MIN;
-                world.setBlockState(new BlockPos(x, y, z), side ? Blocks.WHITE_CONCRETE.getDefaultState() : Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, z), side ? Blocks.WHITE_CONCRETE.getDefaultState() : Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
             }
         }
         for (int x = X_MAX; x <= LOBBY_X_MIN; x++) for (int z = -12; z <= -8; z++)
-            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(x, FLOOR_Y + 7, z), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
         for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++)
-            world.setBlockState(new BlockPos(LOBBY_X_MIN, y, -10), Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            world.setBlockState(new BlockPos(LOBBY_X_MIN, y, -10), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+        // A closed, non-interactive classroom door: the lobby is reached by the game transition, not by walking out.
+        for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 3; y++) for (int z : new int[]{-11, -9})
+            world.setBlockState(new BlockPos(X_MAX, y, z), Blocks.GREEN_TERRACOTTA.getDefaultState(), Block.NOTIFY_LISTENERS);
+        BlockPos lowerDoor = new BlockPos(X_MAX, FLOOR_Y + 1, -10);
+        BlockPos upperDoor = lowerDoor.up();
+        Block door = classBlock("classroom_door");
+        world.setBlockState(lowerDoor, door.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF,
+                net.minecraft.block.enums.DoubleBlockHalf.LOWER), Block.NOTIFY_LISTENERS);
+        world.setBlockState(upperDoor, door.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF,
+                net.minecraft.block.enums.DoubleBlockHalf.UPPER), Block.NOTIFY_LISTENERS);
+        world.setBlockState(new BlockPos(X_MAX, FLOOR_Y + 3, -10), Blocks.GREEN_TERRACOTTA.getDefaultState(), Block.NOTIFY_LISTENERS);
+    }
+
+    private static Block classBlock(String id) {
+        return Registries.BLOCK.get(new Identifier(ClassMathMod.MOD_ID, id));
     }
 
     private static void put(ServerWorld world, String id, int x, int y, int z, Direction facing) {
         Block block = Registries.BLOCK.get(new Identifier(ClassMathMod.MOD_ID, id));
         BlockState state = block.getDefaultState();
         if (state.contains(Properties.HORIZONTAL_FACING)) state = state.with(Properties.HORIZONTAL_FACING, facing);
-        world.setBlockState(new BlockPos(x, y, z), state, Block.NOTIFY_ALL);
+        world.setBlockState(new BlockPos(x, y, z), state, Block.NOTIFY_LISTENERS);
     }
 
     private static void spawnTeacher(ServerWorld world, double x, double y, double z) {
         ClassMathNpcEntity teacher = ClassMathEntities.CLASSROOM_NPC.create(world);
         if (teacher == null) return;
         teacher.setTeacher(true);
-        teacher.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
+        teacher.refreshPositionAndAngles(x, y, z, 0.0f, 0.0f);
         teacher.setAiDisabled(true);
         teacher.setCustomName(Text.literal("§fУчитель математики"));
         teacher.setCustomNameVisible(true);
         teacher.setPersistent();
         world.spawnEntity(teacher);
-        seatTeacher(world, teacher);
+        positionTeacher(world, teacher);
     }
 
     private static void spawnStudent(ServerWorld world, double x, double y, double z) {
         ClassMathNpcEntity student = ClassMathEntities.CLASSROOM_NPC.create(world);
         if (student == null) return;
         student.setTeacher(false);
-        student.setStyle(spawnedStudentStyle++);
+        student.setStyle(spawnedStudentStyle % 6);
+        student.setBehavior(spawnedStudentStyle % 4);
+        spawnedStudentStyle++;
         student.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
         student.setAiDisabled(true);
         student.setCustomName(Text.literal("§7Ученик 9 «Б»"));

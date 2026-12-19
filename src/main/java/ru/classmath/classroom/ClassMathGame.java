@@ -51,8 +51,8 @@ public final class ClassMathGame {
         players.clear();
         ClassMathMap.sendParticipantsToSeats(world);
         int index = 0;
-        double[] seatX = {-7.5, -0.5, 6.5, -0.5};
-        double[] seatZ = {7.5, 7.5, 7.5, 3.5};
+        double[] seatX = {-8.5, -3.5, 3.5, 8.5};
+        double[] seatZ = {7.5, 7.5, 7.5, 7.5};
         for (ServerPlayerEntity player : world.getPlayers()) {
             int seat = index++ % seatX.length;
             PlayerState state = new PlayerState(seatX[seat], seatZ[seat]);
@@ -308,7 +308,7 @@ public final class ClassMathGame {
                 new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
                 v -> v.isTeacher())) {
             villager.setAiDisabled(false);
-            villager.getNavigation().startMovingTo(0.5, ClassMathMap.FLOOR_Y + 1, -2.5, 1.0);
+            villager.getNavigation().startMovingTo(0.5, ClassMathMap.FLOOR_Y + 1, -6.5, 1.0);
             ClassMathMap.teacherReturningToSeat();
             break;
         }

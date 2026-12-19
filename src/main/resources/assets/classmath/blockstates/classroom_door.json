@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "classmath:block/classroom_door_lower"
+    },
+    "half=upper": {
+      "model": "classmath:block/classroom_door_upper"
+    }
+  }
+}
