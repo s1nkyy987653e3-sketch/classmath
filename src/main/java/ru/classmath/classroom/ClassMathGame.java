@@ -116,7 +116,7 @@ public final class ClassMathGame {
         }
         state.hasSheet = true;
         player.giveItemStack(new ItemStack(ClassMathItems.EXAM_SHEET));
-        player.sendMessage(Text.literal("§aТелефон сдан. Листок появился — открой его из инвентаря."), false);
+        player.sendMessage(Text.literal("§aТелефон сдан. Листок появился — открой его из инвентаря. Вернись к своей парте, чтобы сесть."), false);
     }
 
     public static void surrenderToLobby(ServerPlayerEntity player) {
@@ -243,14 +243,20 @@ public final class ClassMathGame {
             PlayerState state = players.get(player.getUuid());
             if (state == null || state.eliminated || state.finished) continue;
             boolean away = horizontalDistance(player.getX(), player.getZ(), state.seatX, state.seatZ) > 1.8;
+            boolean sprinting = player.isSprinting();
+            boolean airborne = !player.isOnGround() && player.getVelocity().y > 0.08;
+            boolean grace = elapsedTicks < 100;
             if (away) {
                 player.setPose(net.minecraft.entity.EntityPose.STANDING);
-                state.suspicion = Math.min(100, state.suspicion + 0.10);
+                if (!grace) state.suspicion = Math.min(100, state.suspicion + 0.10);
+                if (sprinting) state.suspicion = Math.min(100, state.suspicion + 0.42);
+                if (airborne) state.suspicion = Math.min(100, state.suspicion + 0.55);
                 if (state.warningTicks > 0) state.riskyAction = true;
             } else {
                 player.setPose(net.minecraft.entity.EntityPose.SITTING);
                 state.suspicion = Math.max(0, state.suspicion - 0.06);
             }
+            if (sprinting || airborne) state.riskyAction = true;
             if (state.suspicion >= 70 && state.warningTicks == 0) {
                 state.warningTicks = 60;
                 approachTeacher(player);
@@ -265,6 +271,11 @@ public final class ClassMathGame {
                 }
             }
             state.riskyAction = false;
+            if (elapsedTicks % 100 == 0) {
+                String hint = !state.hasSheet ? "Подойди к столу учителя и нажми ПКМ — сдать телефон" :
+                        (away ? "Вернись к своей парте, чтобы сесть и снизить подозрительность" : "Открой пробник из инвентаря; смятой бумагой можно отвлечь ученика");
+                player.sendMessage(Text.literal("§eЦЕЛЬ §8• §f" + hint), true);
+            }
             if (elapsedTicks % 20 == 0) {
                 int seconds = Math.max(0, (ROUND_TICKS - elapsedTicks) / 20);
                 ClassMathNetwork.sendRoundStatus(player, (int) state.suspicion, seconds, state.correct,

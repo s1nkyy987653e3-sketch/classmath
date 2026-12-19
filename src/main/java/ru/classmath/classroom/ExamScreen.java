@@ -23,13 +23,18 @@ public final class ExamScreen extends Screen {
         for (int i = 0; i < 4; i++) {
             final int choice = i;
             int row = i / 2, col = i % 2;
-            addDrawableChild(ButtonWidget.builder(Text.literal((char) ('A' + i) + ".  " + problem.answers[i]), button -> {
+            ButtonWidget[] answerButton = new ButtonWidget[1];
+            answerButton[0] = ButtonWidget.builder(Text.literal((char) ('A' + i) + ".  " + problem.answers[i]), button -> {
                 ClassMathClientNetwork.sendAnswer(question, choice);
-                int next = question + 1;
-                ClassMathClientState.currentQuestion = next;
-                if (next < total) client.setScreen(new ExamScreen(seed, difficulty, total, next));
-                else client.setScreen(null);
-            }).dimensions(width / 2 - 154 + col * 156, height / 2 + 27 + row * 27, 150, 22).build());
+                for (var widget : children()) if (widget instanceof ButtonWidget other
+                        && other.getY() >= height / 2 + 27 && other.getY() < height / 2 + 81) {
+                    int index = (other.getY() - (height / 2 + 27)) / 27 * 2
+                            + (other.getX() >= width / 2 ? 1 : 0);
+                    other.setMessage(Text.literal((char) ('A' + index) + ".  " + problem.answers[index] + (index == choice ? "  ✓ ВЫБРАНО" : "")));
+                }
+                button.active = false;
+            }).dimensions(width / 2 - 154 + col * 156, height / 2 + 27 + row * 27, 150, 22).build();
+            addDrawableChild(answerButton[0]);
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("← Лист"), button -> {
             if (question > 0) {
@@ -54,6 +59,7 @@ public final class ExamScreen extends Screen {
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("ЗАДАНИЕ " + (question + 1) + " / " + total), width / 2, height / 2 - 54, 0xFFE9E4D6);
         ClassMathProblem problem = ClassMathProblem.create(seed, question, difficulty);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(problem.prompt), width / 2, height / 2 - 15, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Нажми вариант, чтобы отметить выбранный ответ"), width / 2, height / 2 + 83, 0xFFB9C9B5);
         super.render(context, mouseX, mouseY, delta);
     }
 }

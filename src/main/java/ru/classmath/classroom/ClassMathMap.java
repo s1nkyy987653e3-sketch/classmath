@@ -70,9 +70,9 @@ public final class ClassMathMap {
     }
 
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
-        int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
-        double[] xs = {-7.5, -0.5, 6.5, 8.5};
-        double[] zs = {11.5, 11.5, 11.5, 11.5};
+        int seat = Math.floorMod(world.getPlayers().indexOf(player), 15);
+        double[] xs = {-7.5, -0.5, 6.5, -7.5, -0.5, 6.5, -7.5, -0.5, 6.5, -7.5, -0.5, 6.5, -7.5, -0.5, 6.5};
+        double[] zs = {11.5, 11.5, 11.5, 7.5, 7.5, 7.5, 3.5, 3.5, 3.5, -0.5, -0.5, -0.5, -4.5, -4.5, -4.5};
         double x = xs[seat], z = zs[seat];
         player.teleport(world, x, FLOOR_Y + 1, z, 180.0f, 0.0f);
         ArmorStandEntity oldAnchor = seatAnchors.remove(player.getUuid());
@@ -126,7 +126,13 @@ public final class ClassMathMap {
         boolean hasTeacher = actors.stream().anyMatch(ClassMathNpcEntity::isTeacher);
         int students = (int) actors.stream().filter(entity -> !entity.isTeacher()).count();
         if (!hasTeacher) spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
-        double[][] studentSeats = {{-7.5, -0.5}, {7.5, 3.5}, {-7.5, 7.5}};
+        double[][] studentSeats = new double[15][2];
+        int seatIndex = 0;
+        for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++) {
+            studentSeats[seatIndex][0] = -7.5 + col * 7;
+            studentSeats[seatIndex][1] = -0.5 + row * 4;
+            seatIndex++;
+        }
         spawnedStudentStyle = students;
         for (int i = students; i < studentSeats.length; i++)
             spawnStudent(world, studentSeats[i][0], FLOOR_Y + 1, studentSeats[i][1]);
@@ -212,7 +218,7 @@ public final class ClassMathMap {
         }
     }
 
-    private static BlockPos markerPos() { return new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX); }
+    private static BlockPos markerPos() { return new BlockPos(X_MAX, FLOOR_Y - 2, Z_MAX); }
 
     private static int findExistingFloor(ServerWorld world) {
         int maxY = world.getTopY();
@@ -274,12 +280,12 @@ public final class ClassMathMap {
         put(world, "teacher_desk", 0, FLOOR_Y + 1, Z_MIN + 5, Direction.SOUTH);
         put(world, "teacher_chair", 0, FLOOR_Y + 1, Z_MIN + 7, Direction.SOUTH);
         // Rows of paired student desks face the board; each oversized model spans a wider footprint.
-        for (int row = 0; row < 4; row++) for (int col = 0; col < 3; col++) {
+        for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++) {
             int x = -8 + col * 7;
             int z = -3 + row * 4;
             put(world, "student_desk", x, FLOOR_Y + 1, z, Direction.NORTH);
+            // One chair per desk, directly behind it, with a clear central aisle.
             put(world, "student_chair", x, FLOOR_Y + 1, z + 2, Direction.NORTH);
-            put(world, "student_chair", x + 2, FLOOR_Y + 1, z + 2, Direction.NORTH);
         }
         // Storage at the back, plus ceiling lights and a clock.
         for (int z = -6; z <= 8; z += 4) put(world, "cabinet", -11, FLOOR_Y + 1, z, Direction.EAST);
@@ -290,9 +296,8 @@ public final class ClassMathMap {
         buildLobbyCorridor(world);
         world.setBlockState(markerPos(), Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
         spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
-        spawnStudent(world, -7.5, FLOOR_Y + 1, -0.5);
-        spawnStudent(world, 7.5, FLOOR_Y + 1, 3.5);
-        spawnStudent(world, -7.5, FLOOR_Y + 1, 7.5);
+        for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++)
+            spawnStudent(world, -7.5 + col * 7, FLOOR_Y + 1, -0.5 + row * 4);
     }
 
     private static void buildLobby(ServerWorld world) {
