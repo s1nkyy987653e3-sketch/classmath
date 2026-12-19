@@ -99,7 +99,7 @@ public class ClassMathMod implements ModInitializer {
             BlockPos pos = hit.getBlockPos();
             BlockState clicked = world.getBlockState(pos);
             if (clicked.isOf(Registries.BLOCK.get(new Identifier(MOD_ID, "teacher_desk")))) {
-                ClassMathGame.surrender(serverPlayer);
+                ClassMathGame.surrender(serverPlayer, pos);
                 return ActionResult.SUCCESS;
             }
             if (clicked.isOf(Blocks.EMERALD_BLOCK) || clicked.isOf(Blocks.GOLD_BLOCK) || clicked.isOf(Blocks.LAPIS_BLOCK)) {

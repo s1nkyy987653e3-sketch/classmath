@@ -94,8 +94,12 @@ public final class ClassMathGame {
         }
     }
 
-    public static void surrender(ServerPlayerEntity player) {
+    public static void surrender(ServerPlayerEntity player, BlockPos deskPos) {
         if (phase != Phase.ACTIVE || !players.containsKey(player.getUuid())) return;
+        if (player.squaredDistanceTo(deskPos.toCenterPos()) > 25.0) {
+            player.sendMessage(Text.literal("§eПодойди к учительскому столу, чтобы сдать телефон."), true);
+            return;
+        }
         PlayerState state = players.get(player.getUuid());
         if (state.hasSheet) {
             player.sendMessage(Text.literal("§7Ты уже сдал телефон."), true);
@@ -158,11 +162,18 @@ public final class ClassMathGame {
         boolean correct = ClassMathProblem.create(world.getSeed(), question, ClassMathOptions.difficulty).correct == selected;
         if (correct) {
             state.correct++;
-            state.coinsEarned += 4 + ClassMathOptions.difficulty * 2;
-            player.sendMessage(Text.literal("§aВерно! Правильных ответов: " + state.correct), true);
+            state.streak++;
+            state.bestStreak = Math.max(state.bestStreak, state.streak);
+            int streakBonus = state.streak >= 3 ? Math.min(6, state.streak / 3 * 2) : 0;
+            state.coinsEarned += 4 + ClassMathOptions.difficulty * 2 + streakBonus;
+            String combo = streakBonus > 0 ? " §6Серия x" + state.streak + "! Бонус +" + streakBonus + " монет." : "";
+            player.sendMessage(Text.literal("§aВерно! Правильных ответов: " + state.correct + ". Серия: " + state.streak + "." + combo), true);
         } else {
-            player.sendMessage(Text.literal("§cНеверно. Подозрительность немного выросла."), true);
-            state.suspicion = Math.min(100, state.suspicion + 4);
+            state.streak = 0;
+            state.mistakes++;
+            int penalty = Math.min(12, 4 + (state.mistakes - 1) * 2);
+            state.suspicion = Math.min(100, state.suspicion + penalty);
+            player.sendMessage(Text.literal("§cНеверно. Ошибок: " + state.mistakes + "; подозрительность +" + penalty + "%. Серия прервана."), true);
         }
         if (state.correct >= ClassMathOptions.requiredPoints()) {
             state.finished = true;
@@ -367,9 +378,11 @@ public final class ClassMathGame {
         for (ServerPlayerEntity player : world.getPlayers()) {
             PlayerState state = players.get(player.getUuid());
             if (state != null && !state.eliminated) {
-                int earned = state.coinsEarned;
+                int cleanBonus = state.mistakes == 0 && state.correct > 0 ? 5 : 0;
+                int earned = state.coinsEarned + cleanBonus;
                 coins.put(player.getUuid(), coins.getOrDefault(player.getUuid(), 0) + earned);
-                player.sendMessage(Text.literal("§6Раунд окончен. Верных ответов: " + state.correct + ". Монеты: +" + earned + ". Нажми на изумрудный блок в лобби для нового раунда."), false);
+                String clean = cleanBonus > 0 ? " §aБез ошибок: бонус +5 монет!" : "";
+                player.sendMessage(Text.literal("§6Раунд окончен. Верных ответов: " + state.correct + ", ошибок: " + state.mistakes + ", лучшая серия: " + state.bestStreak + ". Монеты: +" + earned + "." + clean + " Нажми на изумрудный блок в лобби для нового раунда."), false);
             }
             ClassMathNetwork.sendRoundStatus(player, 0, 0, 0, 0);
             ClassMathMap.sendToLobby(world, player);
@@ -380,7 +393,7 @@ public final class ClassMathGame {
         final double seatX, seatZ;
         final Set<Integer> answered = new HashSet<>();
         double suspicion;
-        int warningTicks, correct, coinsEarned, phoneUses;
+        int warningTicks, correct, coinsEarned, phoneUses, streak, bestStreak, mistakes;
         boolean hasSheet, eliminated, finished, riskyAction, startedWithPhone;
         PlayerState(double seatX, double seatZ) { this.seatX = seatX; this.seatZ = seatZ; }
     }
