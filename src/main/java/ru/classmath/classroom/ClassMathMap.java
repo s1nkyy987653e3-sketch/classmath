@@ -170,6 +170,30 @@ public final class ClassMathMap {
 
     public static void teacherReturningToSeat() { teacherReturning = true; }
 
+    private static void buildSupportPillars(ServerWorld world) {
+        buildSupportGrid(world, X_MIN, X_MAX, Z_MIN, Z_MAX, 5);
+        buildSupportGrid(world, LOBBY_X_MIN, LOBBY_X_MAX, LOBBY_Z_MIN, LOBBY_Z_MAX, 4);
+        buildSupportGrid(world, X_MAX, LOBBY_X_MIN, -12, -8, 4);
+    }
+
+    private static void buildSupportGrid(ServerWorld world, int xMin, int xMax, int zMin, int zMax, int step) {
+        for (int x = xMin; x <= xMax; x += step) for (int z = zMin; z <= zMax; z += step) {
+            int surface = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
+            for (int y = surface; y < FLOOR_Y; y++)
+                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
+        }
+        for (int x : new int[]{xMin, xMax}) for (int z = zMin; z <= zMax; z += step) {
+            int surface = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
+            for (int y = surface; y < FLOOR_Y; y++)
+                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
+        }
+        for (int z : new int[]{zMin, zMax}) for (int x = xMin; x <= xMax; x += step) {
+            int surface = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
+            for (int y = surface; y < FLOOR_Y; y++)
+                world.setBlockState(new BlockPos(x, y, z), Blocks.POLISHED_ANDESITE.getDefaultState(), Block.NOTIFY_ALL);
+        }
+    }
+
     private static BlockPos markerPos() { return new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX); }
 
     private static int findExistingFloor(ServerWorld world) {
@@ -185,10 +209,11 @@ public final class ClassMathMap {
         int maxZ = Math.max(Z_MAX, LOBBY_Z_MAX);
         for (int x = X_MIN; x <= LOBBY_X_MAX; x++) for (int z = minZ; z <= maxZ; z++)
             highestSurface = Math.max(highestSurface, world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z));
-        return Math.max(70, highestSurface + 5);
+        return Math.max(64, highestSurface);
     }
 
     private static void build(ServerWorld world) {
+        buildSupportPillars(world);
         BlockState floor = Blocks.SMOOTH_STONE.getDefaultState();
         BlockState wall = Blocks.WHITE_CONCRETE.getDefaultState();
         BlockState greenWall = Blocks.GREEN_TERRACOTTA.getDefaultState();
