@@ -104,7 +104,6 @@ public final class ClassMathMap {
         anchor.setNoGravity(true);
         anchor.setInvulnerable(true);
         anchor.setSilent(true);
-        anchor.setPersistent();
         world.spawnEntity(anchor);
         return anchor;
     }
