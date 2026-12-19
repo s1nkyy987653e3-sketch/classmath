@@ -29,6 +29,8 @@ public final class ClassMathGame {
     private static final Map<UUID, Integer> coins = new HashMap<>();
     private static final Map<UUID, Integer> bankedPhotoPasses = new HashMap<>();
     private static final Map<UUID, Integer> calmVouchers = new HashMap<>();
+    private static ClassMathProfiles profileState;
+    private static boolean profilesLoaded;
     private static final Map<UUID, Integer> distracted = new HashMap<>();
     private static final Map<UUID, Integer> transitioning = new HashMap<>();
 
@@ -44,10 +46,13 @@ public final class ClassMathGame {
         players.clear();
         distracted.clear();
         transitioning.clear();
+        profileState = null;
+        profilesLoaded = false;
     }
 
     public static void begin(ServerWorld currentWorld) {
         if (phase == Phase.ACTIVE) return;
+        ensureProfiles(currentWorld);
         world = currentWorld;
         phase = Phase.ACTIVE;
         elapsedTicks = 0;
@@ -77,14 +82,41 @@ public final class ClassMathGame {
             ClassMathNetwork.sendPhoneUses(player, state.phoneUseLimit);
             player.sendMessage(Text.literal("§eСдай телефон на стол учителя — тогда появится пробник."), false);
         }
+        saveProfiles();
         for (ServerPlayerEntity player : world.getPlayers()) {
             player.sendMessage(Text.literal("§aПробник начался. На выполнение — " + ClassMathOptions.roundMinutes() + " игровых минут."), true);
         }
     }
 
     public static void playerJoined(ServerPlayerEntity player) {
+        ensureProfiles(player.getServerWorld());
         coins.putIfAbsent(player.getUuid(), 0);
+        saveProfiles();
         player.sendMessage(Text.literal("§6Монеты: " + coins.get(player.getUuid())), true);
+    }
+
+    private static void ensureProfiles(ServerWorld serverWorld) {
+        if (profilesLoaded) return;
+        profileState = serverWorld.getPersistentStateManager().getOrCreate(
+                ClassMathProfiles::new, ClassMathProfiles::read, "classmath_profiles");
+        coins.clear();
+        coins.putAll(profileState.coins);
+        bankedPhotoPasses.clear();
+        bankedPhotoPasses.putAll(profileState.photoPasses);
+        calmVouchers.clear();
+        calmVouchers.putAll(profileState.calmVouchers);
+        profilesLoaded = true;
+    }
+
+    private static void saveProfiles() {
+        if (profileState == null) return;
+        profileState.coins.clear();
+        profileState.coins.putAll(coins);
+        profileState.photoPasses.clear();
+        profileState.photoPasses.putAll(bankedPhotoPasses);
+        profileState.calmVouchers.clear();
+        profileState.calmVouchers.putAll(calmVouchers);
+        profileState.markDirty();
     }
 
     public static void playerDisconnected(ServerPlayerEntity player, MinecraftServer server) {
@@ -292,6 +324,7 @@ public final class ClassMathGame {
             calmVouchers.merge(player.getUuid(), 1, Integer::sum);
             message = "Куплен талон: следующая ошибка в раунде даст вдвое меньший штраф.";
         } else return;
+        saveProfiles();
         ClassMathNetwork.sendShopUpdate(player, coins.getOrDefault(player.getUuid(), 0),
                 bankedPhotoPasses.getOrDefault(player.getUuid(), 0), calmVouchers.getOrDefault(player.getUuid(), 0), message);
     }
@@ -481,6 +514,7 @@ public final class ClassMathGame {
             ClassMathNetwork.sendRoundStatus(player, 0, 0, 0, 0);
             ClassMathMap.sendToLobby(world, player);
         }
+        saveProfiles();
     }
 
     private static final class PlayerState {
