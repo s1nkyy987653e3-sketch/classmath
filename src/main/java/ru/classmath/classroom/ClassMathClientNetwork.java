@@ -15,4 +15,12 @@ public final class ClassMathClientNetwork {
     public static void sendSurrender() {
         ClientPlayNetworking.send(ClassMathNetwork.SURRENDER, PacketByteBufs.empty());
     }
+    public static void startSession() {
+        var buffer = PacketByteBufs.create();
+        buffer.writeVarInt(ClassMathOptions.tasks);
+        buffer.writeVarInt(ClassMathOptions.difficulty);
+        buffer.writeBoolean(ClassMathOptions.coop);
+        buffer.writeVarInt(ClassMathOptions.players);
+        ClientPlayNetworking.send(ClassMathNetwork.START_SESSION, buffer);
+    }
 }

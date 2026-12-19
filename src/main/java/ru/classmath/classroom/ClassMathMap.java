@@ -19,7 +19,7 @@ import net.minecraft.util.Identifier;
 /** Builds a compact first-pass replica of the photographed classroom on first entry. */
 public final class ClassMathMap {
     public static final int FLOOR_Y = 63;
-    private static final int X_MIN = -16, X_MAX = 16, Z_MIN = -14, Z_MAX = 16;
+    private static final int X_MIN = -12, X_MAX = 12, Z_MIN = -10, Z_MAX = 12;
     private static final int LOBBY_X_MIN = 21, LOBBY_X_MAX = 34, LOBBY_Z_MIN = -14, LOBBY_Z_MAX = 0;
     private static final BlockPos MAP_MARKER = new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX);
 
@@ -55,8 +55,8 @@ public final class ClassMathMap {
 
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
         int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
-        double[] xs = {-9.0, -7.0, -1.0, 1.0};
-        player.teleport(world, xs[seat], FLOOR_Y + 1, 9.5, 180.0f, 0.0f);
+        double[] xs = {-8.0, -1.0, 6.0, 8.0};
+        player.teleport(world, xs[seat], FLOOR_Y + 1, 11.5, 180.0f, 0.0f);
         player.setPose(EntityPose.SITTING);
         player.sendMessage(Text.literal("§aКабинет математики §7• §fместо " + (seat + 1)), true);
     }
@@ -90,6 +90,13 @@ public final class ClassMathMap {
                 world.setBlockState(new BlockPos(X_MAX, y, z), right, Block.NOTIFY_ALL);
             }
         }
+        // Fake a bright courtyard beyond the glazing: the classroom is a self-contained scene,
+        // not a window into the random forest/terrain of the host world.
+        for (int z = -7; z < 12; z++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 5; y++) {
+            BlockState backdrop = ((z + y) & 1) == 0 ? Blocks.LIGHT_BLUE_CONCRETE.getDefaultState()
+                    : Blocks.WHITE_CONCRETE.getDefaultState();
+            world.setBlockState(new BlockPos(X_MAX + 1, y, z), backdrop, Block.NOTIFY_ALL);
+        }
         // Green feature wall and front teaching area.
         for (int x = -7; x <= 7; x++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 4; y++)
             world.setBlockState(new BlockPos(x, y, Z_MIN + 1), Blocks.GREEN_TERRACOTTA.getDefaultState(), Block.NOTIFY_ALL);
@@ -100,24 +107,24 @@ public final class ClassMathMap {
         put(world, "teacher_chair", 0, FLOOR_Y + 1, Z_MIN + 7, Direction.SOUTH);
         // Rows of paired student desks face the board; each oversized model spans a wider footprint.
         for (int row = 0; row < 4; row++) for (int col = 0; col < 3; col++) {
-            int x = -10 + col * 8;
-            int z = -3 + row * 5;
+            int x = -8 + col * 7;
+            int z = -3 + row * 4;
             put(world, "student_desk", x, FLOOR_Y + 1, z, Direction.NORTH);
             put(world, "student_chair", x, FLOOR_Y + 1, z + 2, Direction.NORTH);
             put(world, "student_chair", x + 2, FLOOR_Y + 1, z + 2, Direction.NORTH);
         }
         // Storage at the back, plus ceiling lights and a clock.
-        for (int x = -8; x <= 8; x += 4) put(world, "cabinet", x, FLOOR_Y + 1, 13, Direction.NORTH);
-        for (int x = -11; x <= 11; x += 7) for (int z = -8; z <= 8; z += 8)
+        for (int z = -6; z <= 8; z += 4) put(world, "cabinet", -11, FLOOR_Y + 1, z, Direction.EAST);
+        for (int x = -9; x <= 9; x += 6) for (int z = -6; z <= 8; z += 7)
             put(world, "ceiling_light", x, FLOOR_Y + 6, z, Direction.NORTH);
-        put(world, "wall_clock", 12, FLOOR_Y + 4, Z_MIN + 1, Direction.NORTH);
+        put(world, "wall_clock", 9, FLOOR_Y + 4, Z_MIN + 1, Direction.NORTH);
         buildLobby(world);
         buildLobbyCorridor(world);
         world.setBlockState(MAP_MARKER, Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
-        spawnTeacher(world, 0.5, FLOOR_Y + 1, -7.5);
-        spawnStudent(world, -12.5, FLOOR_Y + 1, -7.5);
-        spawnStudent(world, 12.5, FLOOR_Y + 1, 1.5);
-        spawnStudent(world, -12.5, FLOOR_Y + 1, 8.5);
+        spawnTeacher(world, 0.5, FLOOR_Y + 1, -3.5);
+        spawnStudent(world, -9.5, FLOOR_Y + 1, -1.5);
+        spawnStudent(world, 9.5, FLOOR_Y + 1, 3.5);
+        spawnStudent(world, -9.5, FLOOR_Y + 1, 7.5);
     }
 
     private static void buildLobby(ServerWorld world) {
@@ -178,7 +185,7 @@ public final class ClassMathMap {
     private static void spawnStudent(ServerWorld world, double x, double y, double z) {
         VillagerEntity student = EntityType.VILLAGER.create(world);
         if (student == null) return;
-        student.refreshPositionAndAngles(x, y, z, 0, 0);
+        student.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
         student.setAiDisabled(true);
         student.setCustomName(Text.literal("§7Ученик 9 «Б»"));
         student.setCustomNameVisible(false);

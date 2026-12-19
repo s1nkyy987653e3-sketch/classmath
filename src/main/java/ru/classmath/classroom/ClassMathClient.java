@@ -12,11 +12,18 @@ import net.minecraft.util.TypedActionResult;
 
 public final class ClassMathClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (ClassMathOptions.startRequested) {
+                ClassMathClientNetwork.startSession();
+                ClassMathOptions.startRequested = false;
+            }
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             ClassMathClientState.waiting = false;
             ClassMathClientState.transitionTicks = 0;
             ClassMathClientState.currentQuestion = 0;
             ClassMathClientState.worldSeed = 0L;
+            ClassMathClientState.inRound = false;
         }));
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.WAITING, (client, handler, buffer, responseSender) -> {
             int joined = buffer.readVarInt();
@@ -25,6 +32,19 @@ public final class ClassMathClient implements ClientModInitializer {
                 ClassMathClientState.waiting = true;
                 ClassMathClientState.waitingCount = joined;
                 ClassMathClientState.waitingRequired = required;
+            });
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.ROUND_STATUS, (client, handler, buffer, responseSender) -> {
+            int suspicion = buffer.readVarInt();
+            int seconds = buffer.readVarInt();
+            int score = buffer.readVarInt();
+            int target = buffer.readVarInt();
+            client.execute(() -> {
+                ClassMathClientState.suspicion = suspicion;
+                ClassMathClientState.roundSeconds = seconds;
+                ClassMathClientState.correctAnswers = score;
+                ClassMathClientState.targetAnswers = target;
+                ClassMathClientState.inRound = target > 0;
             });
         });
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.TRANSITION, (client, handler, buffer, responseSender) -> {
@@ -45,6 +65,22 @@ public final class ClassMathClient implements ClientModInitializer {
                         "ОЖИДАЕМ ИГРОКОВ " + ClassMathClientState.waitingCount + "/" + ClassMathClientState.waitingRequired,
                         client.getWindow().getScaledWidth() / 2, client.getWindow().getScaledHeight() / 2, 0xFFFFFFFF);
                 return;
+            }
+            if (ClassMathClientState.inRound) {
+                int sw = client.getWindow().getScaledWidth();
+                int sh = client.getWindow().getScaledHeight();
+                int left = sw / 2 - 92, top = sh - 66;
+                context.fill(left - 7, top - 17, left + 191, top + 20, 0xB91C211F);
+                context.drawTextWithShadow(client.textRenderer, "ПОДОЗРИТЕЛЬНОСТЬ", left, top - 13, 0xFFE9DED0);
+                context.fill(left, top, left + 180, top + 7, 0xFF3E4540);
+                int fill = Math.max(0, Math.min(180, ClassMathClientState.suspicion * 180 / 100));
+                int color = ClassMathClientState.suspicion >= 70 ? 0xFFE24B45 : 0xFFD6A84D;
+                if (fill > 0) context.fill(left, top, left + fill, top + 7, color);
+                int seconds = Math.max(0, ClassMathClientState.roundSeconds);
+                String clock = String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
+                context.drawTextWithShadow(client.textRenderer, ClassMathClientState.suspicion + "%", left, top + 9, 0xFFFFFFFF);
+                context.drawTextWithShadow(client.textRenderer, ClassMathClientState.correctAnswers + "/" + ClassMathClientState.targetAnswers + " баллов", left + 54, top + 9, 0xFFE9DED0);
+                context.drawTextWithShadow(client.textRenderer, clock, left + 145, top + 9, 0xFFFFFFFF);
             }
             int ticks = ClassMathClientState.transitionTicks;
             if (ticks <= 0) return;

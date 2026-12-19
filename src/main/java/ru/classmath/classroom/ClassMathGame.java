@@ -52,9 +52,9 @@ public final class ClassMathGame {
         players.clear();
         ClassMathMap.sendParticipantsToSeats(world);
         int index = 0;
-        double[] seatX = {-9.0, -7.0, -1.0, 1.0};
+        double[] seatX = {-8.0, -1.0, 6.0, 8.0};
         for (ServerPlayerEntity player : world.getPlayers()) {
-            PlayerState state = new PlayerState(seatX[index++ % seatX.length], 9.5);
+            PlayerState state = new PlayerState(seatX[index++ % seatX.length], 11.5);
             for (int slot = 0; slot < player.getInventory().size(); slot++) {
                 ItemStack held = player.getInventory().getStack(slot);
                 if (held.isOf(ClassMathItems.EXAM_SHEET)) player.getInventory().setStack(slot, ItemStack.EMPTY);
@@ -256,10 +256,9 @@ public final class ClassMathGame {
             }
             state.riskyAction = false;
             if (elapsedTicks % 20 == 0) {
-                int bars = Math.max(0, Math.min(10, (int) (state.suspicion / 10)));
                 int seconds = Math.max(0, (ROUND_TICKS - elapsedTicks) / 20);
-                String timer = String.format(java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
-                player.sendMessage(Text.literal("§cПодозрительность §8[" + "■".repeat(bars) + "§7" + "■".repeat(10 - bars) + "§8] §f" + (int) state.suspicion + "% §8• §f" + timer), true);
+                ClassMathNetwork.sendRoundStatus(player, (int) state.suspicion, seconds, state.correct,
+                        ClassMathOptions.requiredPoints());
             }
         }
         if ((elapsedTicks >= ROUND_TICKS || everyoneDone()) && transitioning.isEmpty()) endRound();
@@ -287,7 +286,7 @@ public final class ClassMathGame {
                 new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
                 v -> v.getCustomName() != null && v.getCustomName().getString().contains("Учитель"))) {
             villager.setAiDisabled(false);
-            villager.getNavigation().startMovingTo(0.5, ClassMathMap.FLOOR_Y + 1, -7.5, 1.0);
+            villager.getNavigation().startMovingTo(0.5, ClassMathMap.FLOOR_Y + 1, -3.5, 1.0);
             break;
         }
     }
@@ -315,6 +314,7 @@ public final class ClassMathGame {
                 coins.put(player.getUuid(), coins.getOrDefault(player.getUuid(), 0) + earned);
                 player.sendMessage(Text.literal("§6Раунд окончен. Верных ответов: " + state.correct + ". Монеты: +" + earned + ". Нажми на изумрудный блок в лобби для нового раунда."), false);
             }
+            ClassMathNetwork.sendRoundStatus(player, 0, 0, 0, 0);
             ClassMathMap.sendToLobby(world, player);
         }
     }

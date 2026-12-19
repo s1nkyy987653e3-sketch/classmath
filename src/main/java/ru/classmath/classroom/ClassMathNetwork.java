@@ -12,6 +12,8 @@ public final class ClassMathNetwork {
     public static final Identifier TRANSITION = new Identifier(ClassMathMod.MOD_ID, "transition");
     public static final Identifier SURRENDER = new Identifier(ClassMathMod.MOD_ID, "surrender");
     public static final Identifier WAITING = new Identifier(ClassMathMod.MOD_ID, "waiting");
+    public static final Identifier START_SESSION = new Identifier(ClassMathMod.MOD_ID, "start_session");
+    public static final Identifier ROUND_STATUS = new Identifier(ClassMathMod.MOD_ID, "round_status");
     private ClassMathNetwork() { }
 
     public static void registerServer() {
@@ -22,6 +24,21 @@ public final class ClassMathNetwork {
         });
         ServerPlayNetworking.registerGlobalReceiver(SURRENDER, (server, player, handler, buf, responseSender) ->
                 server.execute(() -> ClassMathGame.surrenderToLobby(player)));
+        ServerPlayNetworking.registerGlobalReceiver(START_SESSION, (server, player, handler, buf, responseSender) -> {
+            int tasks = buf.readVarInt();
+            int difficulty = buf.readVarInt();
+            boolean coop = buf.readBoolean();
+            int players = buf.readVarInt();
+            server.execute(() -> {
+                if (ClassMathOptions.inWorldSession) return;
+                ClassMathOptions.tasks = Math.max(10, Math.min(100, tasks));
+                ClassMathOptions.difficulty = Math.max(0, Math.min(ClassMathOptions.DIFFICULTIES.length - 1, difficulty));
+                ClassMathOptions.coop = coop;
+                ClassMathOptions.players = Math.max(2, Math.min(4, players));
+                ClassMathOptions.startRequested = true;
+                ClassMathMap.enter(server.getOverworld(), player);
+            });
+        });
     }
 
     public static void sendOptions(ServerPlayerEntity player) {
@@ -39,6 +56,15 @@ public final class ClassMathNetwork {
         buffer.writeVarInt(joined);
         buffer.writeVarInt(required);
         ServerPlayNetworking.send(player, WAITING, buffer);
+    }
+
+    public static void sendRoundStatus(ServerPlayerEntity player, int suspicion, int seconds, int score, int target) {
+        PacketByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(suspicion);
+        buffer.writeVarInt(seconds);
+        buffer.writeVarInt(score);
+        buffer.writeVarInt(target);
+        ServerPlayNetworking.send(player, ROUND_STATUS, buffer);
     }
 
     public static void sendTransition(ServerPlayerEntity player, String message) {
