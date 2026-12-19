@@ -28,6 +28,7 @@ public final class ClassMathClient implements ClientModInitializer {
             ClassMathClientState.worldSeed = 0L;
             ClassMathClientState.inRound = false;
             ClassMathClientState.phoneUsesRemaining = 1;
+            ClassMathClientState.phonePhotoAvailable = false;
         }));
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.WAITING, (client, handler, buffer, responseSender) -> {
             int joined = buffer.readVarInt();
@@ -69,6 +70,14 @@ public final class ClassMathClient implements ClientModInitializer {
             java.util.List<String> lines = new java.util.ArrayList<>();
             for (int i = 0; i < count; i++) lines.add(buffer.readString(160));
             client.execute(() -> client.setScreen(new RoundResultsScreen(title, lines)));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.SNAPSHOT_DATA, (client, handler, buffer, responseSender) -> {
+            int question = buffer.readVarInt();
+            client.execute(() -> {
+                ClassMathClientState.phonePhotoAvailable = true;
+                client.setScreen(new PhoneScreen(ClassMathClientState.worldSeed,
+                        ClassMathClientState.difficulty, ClassMathClientState.tasks, question, client.currentScreen));
+            });
         });
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.PHONE_USES, (client, handler, buffer, responseSender) -> {
             int remaining = buffer.readVarInt();
@@ -160,6 +169,7 @@ public final class ClassMathClient implements ClientModInitializer {
                 ClassMathClientState.worldSeed = worldSeed;
                 ClassMathClientState.currentQuestion = 0;
                 ClassMathClientState.selectedAnswers.clear();
+                ClassMathClientState.phonePhotoAvailable = false;
                 ClassMathClientState.waiting = false;
                 ClassMathClientState.tasks = tasks;
                 ClassMathClientState.difficulty = difficulty;
@@ -180,6 +190,11 @@ public final class ClassMathClient implements ClientModInitializer {
                 return TypedActionResult.success(stack, true);
             }
             if (stack.isOf(ClassMathItems.PHONE)) {
+                if (ClassMathClientState.phoneUsesRemaining <= 0) {
+                    player.sendMessage(net.minecraft.text.Text.literal("§cНа телефоне закончились снимки."), true);
+                    return TypedActionResult.success(stack, true);
+                }
+                ClassMathClientState.phonePhotoAvailable = true;
                 MinecraftClient.getInstance().setScreen(new PhoneScreen(ClassMathClientState.worldSeed, ClassMathClientState.difficulty,
                         ClassMathClientState.tasks));
                 return TypedActionResult.success(stack, true);

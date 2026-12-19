@@ -18,6 +18,8 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
             ClassMathNpcEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> BEHAVIOR = DataTracker.registerData(
             ClassMathNpcEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Boolean> TEACHER_ALERT = DataTracker.registerData(
+            ClassMathNpcEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
 
     public ClassMathNpcEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -36,6 +38,7 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
         dataTracker.startTracking(TEACHER, false);
         dataTracker.startTracking(STYLE, 0);
         dataTracker.startTracking(BEHAVIOR, 0);
+        dataTracker.startTracking(TEACHER_ALERT, false);
     }
 
     public void setTeacher(boolean teacher) { dataTracker.set(TEACHER, teacher); }
@@ -44,12 +47,15 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
     public int getStyle() { return dataTracker.get(STYLE); }
     public void setBehavior(int behavior) { dataTracker.set(BEHAVIOR, Math.floorMod(behavior, 4)); }
     public int getBehavior() { return dataTracker.get(BEHAVIOR); }
+    public void setTeacherAlert(boolean alert) { dataTracker.set(TEACHER_ALERT, alert); }
+    public boolean isTeacherAlert() { return dataTracker.get(TEACHER_ALERT); }
 
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("ClassMathTeacher", isTeacher());
         nbt.putInt("ClassMathStyle", getStyle());
         nbt.putInt("ClassMathBehavior", getBehavior());
+        nbt.putBoolean("ClassMathTeacherAlert", isTeacherAlert());
     }
 
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
@@ -57,5 +63,6 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
         setTeacher(nbt.getBoolean("ClassMathTeacher"));
         setStyle(nbt.getInt("ClassMathStyle"));
         setBehavior(nbt.getInt("ClassMathBehavior"));
+        setTeacherAlert(nbt.getBoolean("ClassMathTeacherAlert"));
     }
 }

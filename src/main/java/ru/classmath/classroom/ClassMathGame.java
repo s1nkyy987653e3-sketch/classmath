@@ -195,6 +195,29 @@ public final class ClassMathGame {
         player.sendMessage(Text.literal("§c" + notice + "Подозрительность " + (int) state.suspicion + "%"), true);
     }
 
+    public static void requestSnapshot(ServerPlayerEntity player, int question) {
+        PlayerState state = players.get(player.getUuid());
+        if (phase != Phase.ACTIVE || state == null || !state.hasSheet || state.eliminated
+                || question < 0 || question >= ClassMathOptions.tasks) {
+            player.sendMessage(Text.literal("§cСнимок сейчас недоступен."), true);
+            return;
+        }
+        if (state.phoneUses >= state.phoneUseLimit) {
+            player.sendMessage(Text.literal("§cСнимки закончились. Дополнительный можно купить в лобби."), true);
+            ClassMathNetwork.sendPhoneUses(player, 0);
+            return;
+        }
+        state.phoneUses++;
+        state.riskyAction = true;
+        double teacherDistance = teacherDistance(player);
+        double exposure = teacherDistance < 5.0 ? 32 : teacherDistance < 10.0 ? 24 : 16;
+        if (horizontalDistance(player.getX(), player.getZ(), state.seatX, state.seatZ) > 1.8) exposure += 8;
+        state.suspicion = Math.min(100, state.suspicion + exposure);
+        ClassMathNetwork.sendPhoneUses(player, state.phoneUseLimit - state.phoneUses);
+        ClassMathNetwork.sendSnapshot(player, question);
+        player.sendMessage(Text.literal("§cСнимок сделан. Подозрительность " + (int) state.suspicion + "%"), true);
+    }
+
     public static void submitAnswer(ServerPlayerEntity player, int question, int selected) {
         PlayerState state = players.get(player.getUuid());
         if (phase != Phase.ACTIVE || state == null || !state.hasSheet || state.eliminated || state.finished) return;
@@ -239,6 +262,12 @@ public final class ClassMathGame {
         for (int i = 0; i < player.getInventory().size(); i++)
             if (player.getInventory().getStack(i).isOf(ClassMathItems.CRUMPLED_PAPER)) { hasPaper = true; break; }
         if (!hasPaper) { player.sendMessage(Text.literal("§cНужна смятая бумажка."), true); return; }
+        int question = 0;
+        while (question < ClassMathOptions.tasks && state.answered.contains(question)) question++;
+        if (question >= ClassMathOptions.tasks) {
+            player.sendMessage(Text.literal("§7В листке больше нет неотвеченных заданий."), true);
+            return;
+        }
         double teacherDistance = teacherDistance(player);
         int behavior = student.getBehavior();
         int attentionRisk = behavior == 2 ? 16 : behavior == 1 ? 8 : 0;
@@ -251,7 +280,6 @@ public final class ClassMathGame {
             if (stack.isOf(ClassMathItems.CRUMPLED_PAPER)) { stack.decrement(1); removed = true; break; }
         }
         if (!removed) { player.sendMessage(Text.literal("§cНужна смятая бумажка."), true); return; }
-        int question = Math.floorMod((int) (world.getTime() / 20 + player.getUuid().getLeastSignificantBits()), ClassMathOptions.tasks);
         int answer = ClassMathProblem.create(world.getSeed(), question, ClassMathOptions.difficulty).correct;
         String[] letters = {"A", "B", "C", "D"};
         student.setCustomName(Text.literal("Ученик отвлёкся"));
@@ -434,6 +462,7 @@ public final class ClassMathGame {
                 new Box(-32, ClassMathMap.FLOOR_Y, -32, 32, ClassMathMap.FLOOR_Y + 12, 32),
                 v -> v.isTeacher())) {
             ClassMathMap.releaseTeacherSeat(villager);
+            villager.setTeacherAlert(true);
             villager.getNavigation().startMovingTo(player, 1.15);
             break;
         }

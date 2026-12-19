@@ -19,9 +19,17 @@ public final class ClassMathNpcModel extends PlayerEntityModel<ClassMathNpcEntit
         leftLeg.pivotZ = 0.0F;
         if (entity.isTeacher()) {
             float lecture = (float) Math.sin(animationProgress * 0.055F + entity.getId()) * 0.10F;
-            rightArm.pitch = -0.28F + lecture;
-            leftArm.pitch = -0.18F - lecture * 0.45F;
-            head.yaw += (float) Math.sin(animationProgress * 0.018F + entity.getId()) * 0.035F;
+            if (entity.isTeacherAlert()) {
+                rightArm.pitch = -1.18F + lecture * 0.35F;
+                rightArm.yaw = -0.18F;
+                leftArm.pitch = -0.72F;
+                head.pitch = -0.08F;
+                head.yaw += (float) Math.sin(animationProgress * 0.11F + entity.getId()) * 0.10F;
+            } else {
+                rightArm.pitch = -0.28F + lecture;
+                leftArm.pitch = -0.18F - lecture * 0.45F;
+                head.yaw += (float) Math.sin(animationProgress * 0.018F + entity.getId()) * 0.035F;
+            }
             return;
         }
         if (entity.getPose() == EntityPose.SITTING) {

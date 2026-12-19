@@ -26,6 +26,12 @@ public final class ExamScreen extends Screen {
         panelTop = height / 2 - 108;
         ClassMathProblem problem = ClassMathProblem.create(seed, question, difficulty);
         int chosen = ClassMathClientState.selectedAnswers.getOrDefault(question, -1);
+        int photoCharges = ClassMathClientState.phoneUsesRemaining;
+        ButtonWidget photoButton = ButtonWidget.builder(Text.literal("СНИМОК " + photoCharges),
+                widget -> ClassMathClientNetwork.requestSnapshot(question))
+                .dimensions(panelLeft + panelWidth - 103, panelTop + 15, 85, 20).build();
+        photoButton.active = photoCharges > 0;
+        addDrawableChild(photoButton);
         int gap = 8, answerWidth = (panelWidth - 48 - gap) / 2;
         for (int i = 0; i < 4; i++) {
             final int choice = i;

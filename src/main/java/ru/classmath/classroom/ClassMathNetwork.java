@@ -15,6 +15,8 @@ public final class ClassMathNetwork {
     public static final Identifier START_SESSION = new Identifier(ClassMathMod.MOD_ID, "start_session");
     public static final Identifier ROUND_STATUS = new Identifier(ClassMathMod.MOD_ID, "round_status");
     public static final Identifier PHONE_USES = new Identifier(ClassMathMod.MOD_ID, "phone_uses");
+    public static final Identifier SNAPSHOT = new Identifier(ClassMathMod.MOD_ID, "snapshot");
+    public static final Identifier SNAPSHOT_DATA = new Identifier(ClassMathMod.MOD_ID, "snapshot_data");
     public static final Identifier SHOP = new Identifier(ClassMathMod.MOD_ID, "shop");
     public static final Identifier SHOP_BUY = new Identifier(ClassMathMod.MOD_ID, "shop_buy");
     public static final Identifier SHOP_UPDATE = new Identifier(ClassMathMod.MOD_ID, "shop_update");
@@ -29,6 +31,10 @@ public final class ClassMathNetwork {
         });
         ServerPlayNetworking.registerGlobalReceiver(SURRENDER, (server, player, handler, buf, responseSender) ->
                 server.execute(() -> ClassMathGame.surrenderToLobby(player)));
+        ServerPlayNetworking.registerGlobalReceiver(SNAPSHOT, (server, player, handler, buf, responseSender) -> {
+            int question = buf.readVarInt();
+            server.execute(() -> ClassMathGame.requestSnapshot(player, question));
+        });
         ServerPlayNetworking.registerGlobalReceiver(SHOP_BUY, (server, player, handler, buf, responseSender) -> {
             int offer = buf.readVarInt();
             server.execute(() -> ClassMathGame.buyShopOffer(player, offer));
@@ -82,6 +88,12 @@ public final class ClassMathNetwork {
         buffer.writeVarInt(vouchers);
         buffer.writeString(message, 160);
         ServerPlayNetworking.send(player, SHOP_UPDATE, buffer);
+    }
+
+    public static void sendSnapshot(ServerPlayerEntity player, int question) {
+        PacketByteBuf buffer = PacketByteBufs.create();
+        buffer.writeVarInt(question);
+        ServerPlayNetworking.send(player, SNAPSHOT_DATA, buffer);
     }
 
     public static void sendPhoneUses(ServerPlayerEntity player, int remaining) {

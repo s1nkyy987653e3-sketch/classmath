@@ -11,6 +11,7 @@ public final class ClassMathClientState {
     public static int waitingCount, waitingRequired;
     public static int suspicion, roundSeconds, correctAnswers, targetAnswers;
     public static int phoneUsesRemaining = 1;
+    public static boolean phonePhotoAvailable;
     public static boolean inRound;
     public static int shopBalance, bankedPhotoPasses, bankedCalmVouchers;
     public static String shopNotice = "";

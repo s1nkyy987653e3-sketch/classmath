@@ -159,6 +159,7 @@ public final class ClassMathMap {
     private static void positionTeacher(ServerWorld world, ClassMathNpcEntity teacher) {
         if (teacher.hasVehicle()) teacher.stopRiding();
         teacher.setAiDisabled(true);
+        teacher.setTeacherAlert(false);
         teacher.setPose(EntityPose.STANDING);
         teacher.refreshPositionAndAngles(0.5, FLOOR_Y + 1, -6.5, 0.0f, 0.0f);
         teacherReturning = false;
