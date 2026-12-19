@@ -41,7 +41,7 @@ import java.util.List;
 public class ClassMathMod implements ModInitializer {
     public static final String MOD_ID = "classmath";
     private static final List<Block> CLASSROOM_BLOCKS = new ArrayList<>();
-    private static final String[] DIRECTIONAL = {"student_desk", "student_chair", "teacher_desk", "teacher_chair"};
+    private static final String[] DIRECTIONAL = {"student_desk", "student_chair", "teacher_desk", "teacher_chair", "cabinet", "bookshelf"};
 
     @Override public void onInitialize() {
         for (String id : new String[]{"student_desk","student_chair","teacher_desk","teacher_chair","chalkboard","cabinet","bookshelf","display_screen","ceiling_light","wall_clock","potted_tree","paper_stack","classroom_floor","classroom_wall","chalkboard_wall","ceiling_panel","classroom_door"}) {
@@ -140,10 +140,12 @@ public class ClassMathMod implements ModInitializer {
             super(settings);
             setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
             if (id.endsWith("desk")) shape = Block.createCuboidShape(0, 8, 0, 16, 10, 16);
-            else shape = VoxelShapes.union(Block.createCuboidShape(3, 7, 4, 13, 10, 13),
+            else if (id.equals("cabinet") || id.equals("bookshelf")) shape = Block.createCuboidShape(0, 0, 0, 16, 28, 16);
+            else if (id.endsWith("chair")) shape = VoxelShapes.union(Block.createCuboidShape(3, 7, 4, 13, 10, 13),
                     Block.createCuboidShape(3, 9, 11, 13, 16, 13),
                     Block.createCuboidShape(4, 0, 5, 5, 7, 6), Block.createCuboidShape(11, 0, 5, 12, 7, 6),
                     Block.createCuboidShape(4, 0, 10, 5, 7, 11), Block.createCuboidShape(11, 0, 10, 12, 7, 11));
+            else shape = Block.createCuboidShape(0, 0, 0, 16, 16, 16);
         }
 
         @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(FACING); }

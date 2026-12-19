@@ -2,7 +2,7 @@
 
 ClassMath — небольшой Fabric-мод с игровым сценарием школьного пробника по математике.
 
-Текущая версия разработки: **0.22.0**. Сборки доступны в [GitHub Releases](https://github.com/s1nkyy987653e3-sketch/classmath/releases).
+Текущая версия разработки: **0.23.0**. Сборки доступны в [GitHub Releases](https://github.com/s1nkyy987653e3-sketch/classmath/releases).
 
 ## Запуск
 
@@ -12,9 +12,15 @@ ClassMath — небольшой Fabric-мод с игровым сценари�
 
 CI собирает JAR, но не запускает Minecraft-клиент. Поэтому геометрия и посадка персонажей должны быть проверены в игре и не считаются подтверждёнными только по успешной сборке. Подробности — в [`ROADMAP.md`](ROADMAP.md).
 
-## Сборка
+## Ресурсы и сборка
+
+Генераторы пиксельных текстур и моделей:
 
 ```sh
+python3 tools/generate_textures.py
+python3 tools/generate_room_textures.py
+python3 tools/generate_npc_skins.py
+python3 tools/generate_furniture_models.py
 gradle build
 ```
 

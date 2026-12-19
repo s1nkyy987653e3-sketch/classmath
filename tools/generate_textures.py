@@ -11,6 +11,7 @@ PALETTES = {
     "laminate": [(201, 203, 197), (216, 217, 210), (228, 229, 221), (239, 239, 231), (248, 247, 239)],
     "beech": [(167, 125, 80), (190, 148, 96), (211, 172, 119), (225, 193, 144), (239, 213, 171)],
     "white_metal": [(158, 165, 164), (187, 192, 189), (211, 214, 209), (230, 231, 226), (245, 245, 239)],
+    "rubber": [(28, 31, 31), (39, 43, 42), (54, 57, 54), (72, 75, 70), (92, 94, 87)],
     "cabinet": [(104, 118, 112), (139, 151, 143), (174, 183, 174), (202, 209, 199), (223, 226, 216)],
     "metal": [(49, 57, 58), (76, 87, 87), (105, 117, 113), (145, 153, 143), (183, 185, 168)],
     "paper": [(192, 166, 116), (220, 198, 151), (238, 222, 179), (248, 236, 204), (255, 247, 222)],
@@ -33,7 +34,8 @@ def png(path, pixels):
 
 def make(name):
     rng = random.Random(name)
-    if name.endswith("_top") or name.endswith("_desk_wood"): family = "laminate"
+    if name == "rubber_feet": family = "rubber"
+    elif name.endswith("_top") or name.endswith("_desk_wood"): family = "laminate"
     elif name.endswith("chair_wood"): family = "beech"
     elif name.endswith("desk_metal") or name.endswith("chair_metal") or name in ("ceiling_light_frame", "chalkboard_frame"): family = "white_metal"
     elif name == "cabinet_paint": family = "cabinet"
@@ -67,6 +69,9 @@ def make(name):
                 idx = 2 + (x // 6) % 2
                 if x in (0, 15) or y in (0, 15): idx = 1
                 if (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)): idx = 4
+            elif family == "rubber":
+                idx = 1 + ((x // 4 + y // 5) % 2)
+                if (x + y) % 9 == 0: idx = 3
             elif family == "cabinet":
                 idx = 1 + ((x // 5 + y // 7) % 3)
                 if x in (0, 15) or y in (0, 15): idx = 0
@@ -126,7 +131,7 @@ names = [
     "display_screen_frame", "display_screen_metal", "display_screen_screen",
     "paper_stack_paper", "potted_tree_leaf", "potted_tree_pot", "potted_tree_wood",
     "student_chair_metal", "student_chair_wood", "student_desk_metal", "student_desk_top", "student_desk_wood",
-    "teacher_chair_metal", "teacher_chair_wood", "teacher_desk_paper", "teacher_desk_top", "teacher_desk_wood",
+    "teacher_chair_metal", "teacher_chair_wood", "teacher_desk_paper", "teacher_desk_top", "teacher_desk_wood", "rubber_feet",
     "wall_clock_face", "wall_clock_frame", "wall_clock_metal",
 ]
 ROOT.mkdir(parents=True, exist_ok=True)

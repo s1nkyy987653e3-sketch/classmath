@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "classmath:block/classroom_door_lower"
-  }
+  "parent": "classmath:block/classroom_door_lower"
 }
