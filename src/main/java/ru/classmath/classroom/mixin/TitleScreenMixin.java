@@ -15,12 +15,11 @@ public abstract class TitleScreenMixin {
     private void classmath$addSetupButton(CallbackInfo ci) {
         // Clear an abandoned setup request when returning to the title screen.
         ru.classmath.classroom.ClassMathOptions.startRequested = false;
-        ru.classmath.classroom.ClassMathOptions.autoCreateWorldRequested = false;
         TitleScreen screen = (TitleScreen) (Object) this;
         int x = screen.width / 2 - 100;
         int y = screen.height - 42;
         screen.addDrawableChild(ButtonWidget.builder(Text.literal("КЛАССМАТ • НОВАЯ ИГРА"),
-                        button -> MinecraftClient.getInstance().setScreen(new ru.classmath.classroom.ClassMathSetupScreen(screen)))
+                        button -> MinecraftClient.getInstance().setScreen(new ru.classmath.classroom.ClassMathMainMenuScreen(screen)))
                 .dimensions(x, y, 200, 20)
                 .build());
     }
