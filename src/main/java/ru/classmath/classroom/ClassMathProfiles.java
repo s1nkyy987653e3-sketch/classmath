@@ -10,6 +10,8 @@ import net.minecraft.world.PersistentState;
 
 /** World-saved player wallet and unspent lobby upgrades. */
 public final class ClassMathProfiles extends PersistentState {
+    public ClassMathProfiles() { super(); }
+
     final Map<UUID, Integer> coins = new HashMap<>();
     final Map<UUID, Integer> photoPasses = new HashMap<>();
     final Map<UUID, Integer> calmVouchers = new HashMap<>();
