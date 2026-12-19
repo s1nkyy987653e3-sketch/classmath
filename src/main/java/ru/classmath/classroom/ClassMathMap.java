@@ -16,16 +16,16 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
 import net.minecraft.state.property.Properties;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
 /** Builds a compact first-pass replica of the photographed classroom on first entry. */
 public final class ClassMathMap {
-    public static final int FLOOR_Y = 63;
+    public static int FLOOR_Y = 63;
     private static final int X_MIN = -12, X_MAX = 12, Z_MIN = -10, Z_MAX = 12;
     private static final int LOBBY_X_MIN = 21, LOBBY_X_MAX = 34, LOBBY_Z_MIN = -14, LOBBY_Z_MAX = 0;
-    private static final BlockPos MAP_MARKER = new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX);
     private static final Map<UUID, ArmorStandEntity> seatAnchors = new HashMap<>();
     private static ArmorStandEntity teacherSeatAnchor;
     private static boolean teacherReturning;
@@ -35,7 +35,11 @@ public final class ClassMathMap {
     public static void enter(ServerWorld world, ServerPlayerEntity player) {
         if (!ClassMathOptions.startRequested && !ClassMathOptions.inWorldSession) return;
         ClassMathNetwork.sendTransition(player, "ЗАГРУЗКА КЛАССА");
-        if (!world.getBlockState(MAP_MARKER).isOf(Blocks.LODESTONE)) build(world);
+        if (!ClassMathOptions.inWorldSession) {
+            int existingFloor = findExistingFloor(world);
+            FLOOR_Y = existingFloor > 0 ? existingFloor : chooseFloorY(world);
+        }
+        if (!world.getBlockState(markerPos()).isOf(Blocks.LODESTONE)) build(world);
         ClassMathOptions.inWorldSession = true;
         ClassMathOptions.startRequested = false;
         if (ClassMathGame.phase() == ClassMathGame.Phase.ACTIVE || ClassMathGame.phase() == ClassMathGame.Phase.ENDED) {
@@ -166,6 +170,24 @@ public final class ClassMathMap {
 
     public static void teacherReturningToSeat() { teacherReturning = true; }
 
+    private static BlockPos markerPos() { return new BlockPos(X_MAX, FLOOR_Y - 1, Z_MAX); }
+
+    private static int findExistingFloor(ServerWorld world) {
+        int maxY = world.getTopY();
+        for (int y = 40; y < maxY; y++)
+            if (world.getBlockState(new BlockPos(X_MAX, y, Z_MAX)).isOf(Blocks.LODESTONE)) return y + 1;
+        return -1;
+    }
+
+    private static int chooseFloorY(ServerWorld world) {
+        int highestSurface = 0;
+        int minZ = Math.min(Z_MIN, LOBBY_Z_MIN);
+        int maxZ = Math.max(Z_MAX, LOBBY_Z_MAX);
+        for (int x = X_MIN; x <= LOBBY_X_MAX; x++) for (int z = minZ; z <= maxZ; z++)
+            highestSurface = Math.max(highestSurface, world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z));
+        return Math.max(70, highestSurface + 5);
+    }
+
     private static void build(ServerWorld world) {
         BlockState floor = Blocks.SMOOTH_STONE.getDefaultState();
         BlockState wall = Blocks.WHITE_CONCRETE.getDefaultState();
@@ -220,7 +242,7 @@ public final class ClassMathMap {
         put(world, "wall_clock", 9, FLOOR_Y + 4, Z_MIN + 1, Direction.NORTH);
         buildLobby(world);
         buildLobbyCorridor(world);
-        world.setBlockState(MAP_MARKER, Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
+        world.setBlockState(markerPos(), Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
         spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
         spawnStudent(world, -7.5, FLOOR_Y + 1, -0.5);
         spawnStudent(world, 7.5, FLOOR_Y + 1, 3.5);
