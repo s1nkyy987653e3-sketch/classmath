@@ -14,6 +14,8 @@ import net.minecraft.world.World;
 public final class ClassMathNpcEntity extends PathAwareEntity {
     private static final TrackedData<Boolean> TEACHER = DataTracker.registerData(
             ClassMathNpcEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Integer> STYLE = DataTracker.registerData(
+            ClassMathNpcEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     public ClassMathNpcEntity(EntityType<? extends PathAwareEntity> type, World world) {
         super(type, world);
@@ -30,18 +32,23 @@ public final class ClassMathNpcEntity extends PathAwareEntity {
     @Override protected void initDataTracker() {
         super.initDataTracker();
         dataTracker.startTracking(TEACHER, false);
+        dataTracker.startTracking(STYLE, 0);
     }
 
     public void setTeacher(boolean teacher) { dataTracker.set(TEACHER, teacher); }
     public boolean isTeacher() { return dataTracker.get(TEACHER); }
+    public void setStyle(int style) { dataTracker.set(STYLE, Math.floorMod(style, 3)); }
+    public int getStyle() { return dataTracker.get(STYLE); }
 
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         nbt.putBoolean("ClassMathTeacher", isTeacher());
+        nbt.putInt("ClassMathStyle", getStyle());
     }
 
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
         setTeacher(nbt.getBoolean("ClassMathTeacher"));
+        setStyle(nbt.getInt("ClassMathStyle"));
     }
 }

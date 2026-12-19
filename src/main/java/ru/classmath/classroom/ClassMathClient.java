@@ -26,7 +26,7 @@ public final class ClassMathClient implements ClientModInitializer {
             ClassMathClientState.currentQuestion = 0;
             ClassMathClientState.worldSeed = 0L;
             ClassMathClientState.inRound = false;
-            ClassMathClientState.phoneUsesRemaining = 3;
+            ClassMathClientState.phoneUsesRemaining = 1;
         }));
         ClientPlayNetworking.registerGlobalReceiver(ClassMathNetwork.WAITING, (client, handler, buffer, responseSender) -> {
             int joined = buffer.readVarInt();

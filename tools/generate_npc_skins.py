@@ -19,17 +19,23 @@ def paint(img, box, color):
     for y in range(y0, y1):
         for x in range(x0, x1): img[y][x] = color
 
-def skin(kind):
+def skin(kind, variant=0):
     img = [[TRANSPARENT for _ in range(64)] for _ in range(64)]
     is_teacher = kind == "teacher"
-    face = (205, 158, 116, 255) if is_teacher else (235, 190, 148, 255)
-    face_light = (227, 181, 137, 255) if is_teacher else (247, 207, 169, 255)
-    hair = (57, 39, 32, 255) if is_teacher else (105, 67, 38, 255)
-    hair_hi = (82, 55, 42, 255) if is_teacher else (145, 96, 53, 255)
-    shirt = (47, 82, 105, 255) if is_teacher else (78, 117, 69, 255)
-    shirt_hi = (68, 113, 139, 255) if is_teacher else (106, 151, 84, 255)
-    pants = (42, 48, 58, 255) if is_teacher else (55, 72, 78, 255)
-    pants_hi = (64, 70, 80, 255) if is_teacher else (77, 94, 96, 255)
+    student_styles = [
+        ((235, 190, 148, 255), (247, 207, 169, 255), (105, 67, 38, 255), (145, 96, 53, 255), (78, 117, 69, 255), (106, 151, 84, 255), (55, 72, 78, 255), (77, 94, 96, 255)),
+        ((210, 168, 126, 255), (232, 190, 146, 255), (45, 37, 34, 255), (80, 67, 57, 255), (57, 96, 135, 255), (82, 128, 165, 255), (45, 55, 72, 255), (67, 80, 100, 255)),
+        ((244, 204, 164, 255), (252, 219, 183, 255), (177, 130, 66, 255), (215, 172, 96, 255), (133, 61, 68, 255), (173, 82, 86, 255), (63, 65, 74, 255), (90, 92, 101, 255)),
+    ]
+    sf, sfl, sh, shl, ss, ssh, sp, sph = student_styles[variant % 3]
+    face = (205, 158, 116, 255) if is_teacher else sf
+    face_light = (227, 181, 137, 255) if is_teacher else sfl
+    hair = (57, 39, 32, 255) if is_teacher else sh
+    hair_hi = (82, 55, 42, 255) if is_teacher else shl
+    shirt = (47, 82, 105, 255) if is_teacher else ss
+    shirt_hi = (68, 113, 139, 255) if is_teacher else ssh
+    pants = (42, 48, 58, 255) if is_teacher else sp
+    pants_hi = (64, 70, 80, 255) if is_teacher else sph
     eye = (54, 43, 35, 255)
     white = (244, 229, 206, 255)
     # Head base: all six faces, with hair cap/back and a readable 8x8 face.
@@ -85,6 +91,7 @@ def skin(kind):
     return img
 
 OUT.mkdir(parents=True, exist_ok=True)
-for role in ("student", "teacher"):
-    png(OUT / f"{role}.png", skin(role))
-print(f"Generated human-proportioned player skins in {OUT}")
+for style in range(3):
+    png(OUT / f"student_{style + 1}.png", skin("student", style))
+png(OUT / "teacher.png", skin("teacher"))
+print(f"Generated three student skins and one teacher skin in {OUT}")

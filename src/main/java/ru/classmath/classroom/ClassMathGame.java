@@ -66,7 +66,7 @@ public final class ClassMathGame {
                 player.giveItemStack(new ItemStack(ClassMathItems.CRUMPLED_PAPER));
             players.put(player.getUuid(), state);
             ClassMathNetwork.sendOptions(player);
-            ClassMathNetwork.sendPhoneUses(player, 3);
+            ClassMathNetwork.sendPhoneUses(player, 1);
             player.sendMessage(Text.literal("§eСдай телефон на стол учителя — тогда появится пробник."), false);
         }
         for (ServerPlayerEntity player : world.getPlayers()) {
@@ -134,13 +134,13 @@ public final class ClassMathGame {
     public static void usedPhone(ServerPlayerEntity player) {
         PlayerState state = players.get(player.getUuid());
         if (phase != Phase.ACTIVE || state == null) return;
-        if (state.phoneUses >= 3) {
+        if (state.phoneUses >= 1) {
             player.sendMessage(Text.literal("§cНа телефоне закончились снимки."), true);
             ClassMathNetwork.sendPhoneUses(player, 0);
             return;
         }
         state.phoneUses++;
-        ClassMathNetwork.sendPhoneUses(player, 3 - state.phoneUses);
+        ClassMathNetwork.sendPhoneUses(player, 1 - state.phoneUses);
         state.suspicion = Math.min(100, state.suspicion + 18);
         state.riskyAction = true;
         player.sendMessage(Text.literal("§cУчитель заметил движение телефона! Подозрительность " + (int) state.suspicion + "%"), true);

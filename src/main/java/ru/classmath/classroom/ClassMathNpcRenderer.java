@@ -8,7 +8,11 @@ import net.minecraft.util.Identifier;
 
 /** Uses a human player silhouette and role-specific hand-painted skins for the classroom cast. */
 public final class ClassMathNpcRenderer extends MobEntityRenderer<ClassMathNpcEntity, PlayerEntityModel<ClassMathNpcEntity>> {
-    private static final Identifier STUDENT = new Identifier(ClassMathMod.MOD_ID, "textures/entity/student.png");
+    private static final Identifier[] STUDENTS = {
+            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_1.png"),
+            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_2.png"),
+            new Identifier(ClassMathMod.MOD_ID, "textures/entity/student_3.png")
+    };
     private static final Identifier TEACHER = new Identifier(ClassMathMod.MOD_ID, "textures/entity/teacher.png");
 
     public ClassMathNpcRenderer(EntityRendererFactory.Context context) {
@@ -16,6 +20,6 @@ public final class ClassMathNpcRenderer extends MobEntityRenderer<ClassMathNpcEn
     }
 
     @Override public Identifier getTexture(ClassMathNpcEntity entity) {
-        return entity.isTeacher() ? TEACHER : STUDENT;
+        return entity.isTeacher() ? TEACHER : STUDENTS[Math.floorMod(entity.getStyle(), STUDENTS.length)];
     }
 }

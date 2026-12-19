@@ -6,6 +6,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.decoration.ArmorStandEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -29,6 +30,7 @@ public final class ClassMathMap {
     private static final Map<UUID, ArmorStandEntity> seatAnchors = new HashMap<>();
     private static ArmorStandEntity teacherSeatAnchor;
     private static boolean teacherReturning;
+    private static int spawnedStudentStyle;
 
     private ClassMathMap() { }
 
@@ -47,6 +49,7 @@ public final class ClassMathMap {
             player.sendMessage(Text.literal("§eРаунд уже идёт или завершён. Дождись следующего раунда."), false);
             return;
         }
+        ensureClassroomActors(world);
         ensureTeacherSeated(world);
         ensureStudentsSeated(world);
         int joined = world.getPlayers().size();
@@ -112,6 +115,21 @@ public final class ClassMathMap {
         anchor.setSilent(true);
         world.spawnEntity(anchor);
         return anchor;
+    }
+
+    private static void ensureClassroomActors(ServerWorld world) {
+        Box room = new Box(X_MIN - 2, FLOOR_Y, Z_MIN - 2, X_MAX + 2, FLOOR_Y + 12, Z_MAX + 2);
+        for (VillagerEntity old : world.getEntitiesByClass(VillagerEntity.class, room,
+                v -> v.getCustomName() != null && (v.getCustomName().getString().contains("Ученик")
+                        || v.getCustomName().getString().contains("Учитель")))) old.discard();
+        java.util.List<ClassMathNpcEntity> actors = world.getEntitiesByClass(ClassMathNpcEntity.class, room, entity -> true);
+        boolean hasTeacher = actors.stream().anyMatch(ClassMathNpcEntity::isTeacher);
+        int students = (int) actors.stream().filter(entity -> !entity.isTeacher()).count();
+        if (!hasTeacher) spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
+        double[][] studentSeats = {{-7.5, -0.5}, {7.5, 3.5}, {-7.5, 7.5}};
+        spawnedStudentStyle = students;
+        for (int i = students; i < studentSeats.length; i++)
+            spawnStudent(world, studentSeats[i][0], FLOOR_Y + 1, studentSeats[i][1]);
     }
 
     private static void ensureTeacherSeated(ServerWorld world) {
@@ -213,6 +231,7 @@ public final class ClassMathMap {
     }
 
     private static void build(ServerWorld world) {
+        spawnedStudentStyle = 0;
         buildSupportPillars(world);
         BlockState floor = Blocks.SMOOTH_STONE.getDefaultState();
         BlockState wall = Blocks.WHITE_CONCRETE.getDefaultState();
@@ -335,6 +354,7 @@ public final class ClassMathMap {
         ClassMathNpcEntity student = ClassMathEntities.CLASSROOM_NPC.create(world);
         if (student == null) return;
         student.setTeacher(false);
+        student.setStyle(spawnedStudentStyle++);
         student.refreshPositionAndAngles(x, y, z, 180.0f, 0.0f);
         student.setAiDisabled(true);
         student.setCustomName(Text.literal("§7Ученик 9 «Б»"));

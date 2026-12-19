@@ -35,7 +35,7 @@ public final class PhoneScreen extends Screen {
             String line = (q + 1) + ". " + (char) ('A' + problem.correct) + " — " + problem.answers[problem.correct];
             context.drawTextWithShadow(textRenderer, Text.literal(line), left + 18, top + 43 + i * 22, 0xFFF2EFE4);
         }
-        String notice = remaining > 0 ? "Осталось снимков: " + remaining + " из 3" : "Снимки закончились";
+        String notice = remaining > 0 ? "Фото доступно • три ответа" : "Фото уже использовано";
         context.drawCenteredTextWithShadow(textRenderer, Text.literal(notice), width / 2, top + 123, 0xFF9DAAA0);
         super.render(context, mouseX, mouseY, delta);
     }
