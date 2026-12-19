@@ -51,8 +51,8 @@ public final class ClassMathGame {
         players.clear();
         ClassMathMap.sendParticipantsToSeats(world);
         int index = 0;
-        double[] seatX = {-7.5, -0.5, 6.5, 8.5};
-        double[] seatZ = {11.5, 11.5, 11.5, 11.5};
+        double[] seatX = {-7.5, -0.5, 6.5, -0.5};
+        double[] seatZ = {7.5, 7.5, 7.5, 3.5};
         for (ServerPlayerEntity player : world.getPlayers()) {
             int seat = index++ % seatX.length;
             PlayerState state = new PlayerState(seatX[seat], seatZ[seat]);

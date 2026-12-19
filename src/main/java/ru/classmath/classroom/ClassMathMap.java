@@ -70,9 +70,9 @@ public final class ClassMathMap {
     }
 
     private static void sendToSeat(ServerWorld world, ServerPlayerEntity player) {
-        int seat = Math.floorMod(world.getPlayers().indexOf(player), 15);
-        double[] xs = {-7.5, -0.5, 6.5, -7.5, -0.5, 6.5, -7.5, -0.5, 6.5, -7.5, -0.5, 6.5, -7.5, -0.5, 6.5};
-        double[] zs = {11.5, 11.5, 11.5, 7.5, 7.5, 7.5, 3.5, 3.5, 3.5, -0.5, -0.5, -0.5, -4.5, -4.5, -4.5};
+        int seat = Math.floorMod(world.getPlayers().indexOf(player), 4);
+        double[] xs = {-7.5, -0.5, 6.5, -0.5};
+        double[] zs = {7.5, 7.5, 7.5, 3.5};
         double x = xs[seat], z = zs[seat];
         player.teleport(world, x, FLOOR_Y + 1, z, 180.0f, 0.0f);
         ArmorStandEntity oldAnchor = seatAnchors.remove(player.getUuid());
@@ -119,23 +119,24 @@ public final class ClassMathMap {
 
     private static void ensureClassroomActors(ServerWorld world) {
         Box room = new Box(X_MIN - 2, FLOOR_Y, Z_MIN - 2, X_MAX + 2, FLOOR_Y + 12, Z_MAX + 2);
+        for (ArmorStandEntity oldSeat : world.getEntitiesByClass(ArmorStandEntity.class, room, entity -> true)) oldSeat.discard();
+        seatAnchors.clear();
+        teacherSeatAnchor = null;
         for (VillagerEntity old : world.getEntitiesByClass(VillagerEntity.class, room,
                 v -> v.getCustomName() != null && (v.getCustomName().getString().contains("Ученик")
                         || v.getCustomName().getString().contains("Учитель")))) old.discard();
         java.util.List<ClassMathNpcEntity> actors = world.getEntitiesByClass(ClassMathNpcEntity.class, room, entity -> true);
         boolean hasTeacher = actors.stream().anyMatch(ClassMathNpcEntity::isTeacher);
-        int students = (int) actors.stream().filter(entity -> !entity.isTeacher()).count();
+        for (ClassMathNpcEntity actor : actors) if (!actor.isTeacher()) actor.discard();
         if (!hasTeacher) spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
-        double[][] studentSeats = new double[15][2];
-        int seatIndex = 0;
-        for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++) {
-            studentSeats[seatIndex][0] = -7.5 + col * 7;
-            studentSeats[seatIndex][1] = -0.5 + row * 4;
-            seatIndex++;
-        }
-        spawnedStudentStyle = students;
-        for (int i = students; i < studentSeats.length; i++)
-            spawnStudent(world, studentSeats[i][0], FLOOR_Y + 1, studentSeats[i][1]);
+        // Four rear seats and one centre seat are reserved for players; NPCs use the other eight.
+        double[][] studentSeats = {
+                {-7.5, -4.5}, {-0.5, -4.5}, {6.5, -4.5},
+                {-7.5, -0.5}, {-0.5, -0.5}, {6.5, -0.5},
+                {-7.5, 3.5}, {6.5, 3.5}
+        };
+        spawnedStudentStyle = 0;
+        for (double[] seat : studentSeats) spawnStudent(world, seat[0], FLOOR_Y + 1, seat[1]);
     }
 
     private static void ensureTeacherSeated(ServerWorld world) {
@@ -149,32 +150,23 @@ public final class ClassMathMap {
 
     private static void ensureStudentsSeated(ServerWorld world) {
         for (ClassMathNpcEntity npc : world.getEntitiesByClass(ClassMathNpcEntity.class,
-                new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16),
-                entity -> !entity.isTeacher())) {
-            if (npc.getVehicle() != null) continue;
-            ArmorStandEntity anchor = newSeatAnchor(world, npc.getX(), FLOOR_Y, npc.getZ());
-            if (anchor != null) {
-                npc.setAiDisabled(true);
-                seatAnchors.put(npc.getUuid(), anchor);
-                npc.startRiding(anchor, true);
-            }
+                new Box(-16, FLOOR_Y, -16, 16, FLOOR_Y + 10, 16), entity -> !entity.isTeacher())) {
+            if (npc.hasVehicle()) npc.stopRiding();
+            npc.setAiDisabled(true);
+            npc.setPose(EntityPose.SITTING);
         }
     }
 
     private static void seatTeacher(ServerWorld world, ClassMathNpcEntity teacher) {
-        if (teacher.getVehicle() != null) return;
-        teacherSeatAnchor = newSeatAnchor(world, 0.5, FLOOR_Y, -2.5);
-        if (teacherSeatAnchor != null) {
-            teacher.setAiDisabled(true);
-            teacher.startRiding(teacherSeatAnchor, true);
-            teacherReturning = false;
-        }
+        if (teacher.hasVehicle()) teacher.stopRiding();
+        teacher.setAiDisabled(true);
+        teacher.setPose(EntityPose.SITTING);
+        teacher.refreshPositionAndAngles(0.5, FLOOR_Y + 1, -2.5, 180.0f, 0.0f);
+        teacherReturning = false;
     }
 
     public static void releaseTeacherSeat(ClassMathNpcEntity teacher) {
-        teacher.stopRiding();
-        if (teacherSeatAnchor != null) teacherSeatAnchor.discard();
-        teacherSeatAnchor = null;
+        teacher.setPose(EntityPose.STANDING);
         teacher.setAiDisabled(false);
     }
 
@@ -218,12 +210,20 @@ public final class ClassMathMap {
         }
     }
 
-    private static BlockPos markerPos() { return new BlockPos(X_MAX - 1, FLOOR_Y - 1, Z_MAX); }
+    private static BlockPos markerPos() { return new BlockPos(X_MAX - 2, FLOOR_Y - 1, Z_MAX); }
 
     private static int findExistingFloor(ServerWorld world) {
         int maxY = world.getTopY();
-        for (int y = 40; y < maxY; y++)
-            if (world.getBlockState(new BlockPos(X_MAX, y, Z_MAX)).isOf(Blocks.LODESTONE)) return y + 1;
+        // Current and recent markers first; the 0.19 marker sat one block lower than intended.
+        for (int x : new int[]{X_MAX - 2, X_MAX - 1}) for (int y = 40; y < maxY; y++)
+            if (world.getBlockState(new BlockPos(x, y, Z_MAX)).isOf(Blocks.LODESTONE)) return y + 1;
+        for (int y = maxY - 1; y >= 40; y--) {
+            if (world.getBlockState(new BlockPos(X_MAX, y, Z_MAX)).isOf(Blocks.LODESTONE)) {
+                if (y + 1 < maxY && !world.getBlockState(new BlockPos(X_MAX, y + 1, Z_MAX)).isOf(Blocks.LODESTONE)
+                        && world.getBlockState(new BlockPos(X_MAX, y + 1, Z_MAX)).isAir()) return y + 2;
+                return y + 1;
+            }
+        }
         // Migrate worlds created by the older 33x31-block map whose marker was at (16, 62, 16).
         if (world.getBlockState(new BlockPos(16, 62, 16)).isOf(Blocks.LODESTONE)) return 63;
         return -1;
@@ -238,7 +238,18 @@ public final class ClassMathMap {
         return Math.max(64, highestSurface);
     }
 
+    private static void clearOldClassroomFurniture(ServerWorld world) {
+        for (int x = X_MIN; x <= X_MAX; x++) for (int z = Z_MIN; z <= Z_MAX; z++)
+            for (int y = FLOOR_Y + 1; y <= FLOOR_Y + 7; y++) {
+                BlockPos pos = new BlockPos(x, y, z);
+                Identifier id = Registries.BLOCK.getId(world.getBlockState(pos).getBlock());
+                if (id.getNamespace().equals(ClassMathMod.MOD_ID))
+                    world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            }
+    }
+
     private static void build(ServerWorld world) {
+        clearOldClassroomFurniture(world);
         spawnedStudentStyle = 0;
         buildSupportPillars(world);
         BlockState floor = Blocks.SMOOTH_STONE.getDefaultState();
@@ -253,7 +264,7 @@ public final class ClassMathMap {
         }
         for (int y = FLOOR_Y + 1; y < FLOOR_Y + 7; y++) {
             for (int x = X_MIN; x <= X_MAX; x++) {
-                world.setBlockState(new BlockPos(x, y, Z_MIN), x > -6 && x < 7 && y < FLOOR_Y + 5 ? greenWall : wall, Block.NOTIFY_ALL);
+                world.setBlockState(new BlockPos(x, y, Z_MIN), x > -11 && x < 11 && y < FLOOR_Y + 6 ? greenWall : wall, Block.NOTIFY_ALL);
                 world.setBlockState(new BlockPos(x, y, Z_MAX), wall, Block.NOTIFY_ALL);
             }
             for (int z = Z_MIN; z <= Z_MAX; z++) {
@@ -274,15 +285,17 @@ public final class ClassMathMap {
         // Green feature wall and front teaching area.
         for (int x = -7; x <= 7; x++) for (int y = FLOOR_Y + 2; y <= FLOOR_Y + 4; y++)
             world.setBlockState(new BlockPos(x, y, Z_MIN + 1), Blocks.GREEN_TERRACOTTA.getDefaultState(), Block.NOTIFY_ALL);
+        for (int x : new int[]{-10, -8, -6, 6, 8, 10})
+            put(world, "cabinet", x, FLOOR_Y + 1, Z_MIN + 1, Direction.SOUTH);
         put(world, "chalkboard", 0, FLOOR_Y + 2, Z_MIN + 2, Direction.SOUTH);
         world.setBlockState(new BlockPos(-7, FLOOR_Y + 1, Z_MIN + 2), Blocks.BLACK_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
         world.setBlockState(new BlockPos(-7, FLOOR_Y + 2, Z_MIN + 2), Blocks.BLACK_CONCRETE.getDefaultState(), Block.NOTIFY_ALL);
         put(world, "teacher_desk", 0, FLOOR_Y + 1, Z_MIN + 5, Direction.SOUTH);
         put(world, "teacher_chair", 0, FLOOR_Y + 1, Z_MIN + 7, Direction.SOUTH);
-        // Rows of paired student desks face the board; each oversized model spans a wider footprint.
-        for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++) {
+        // Four compact rows face the board; each desk has a matching chair.
+        for (int row = 0; row < 4; row++) for (int col = 0; col < 3; col++) {
             int x = -8 + col * 7;
-            int z = -3 + row * 4;
+            int z = -7 + row * 4;
             put(world, "student_desk", x, FLOOR_Y + 1, z, Direction.NORTH);
             // One chair per desk, directly behind it, with a clear central aisle.
             put(world, "student_chair", x, FLOOR_Y + 1, z + 2, Direction.NORTH);
@@ -296,8 +309,7 @@ public final class ClassMathMap {
         buildLobbyCorridor(world);
         world.setBlockState(markerPos(), Blocks.LODESTONE.getDefaultState(), Block.NOTIFY_ALL);
         spawnTeacher(world, 0.5, FLOOR_Y + 1, -2.5);
-        for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++)
-            spawnStudent(world, -7.5 + col * 7, FLOOR_Y + 1, -0.5 + row * 4);
+        // Students are seated by ensureClassroomActors after the room is built.
     }
 
     private static void buildLobby(ServerWorld world) {
@@ -368,10 +380,6 @@ public final class ClassMathMap {
         student.setCustomNameVisible(false);
         student.setPersistent();
         world.spawnEntity(student);
-        ArmorStandEntity anchor = newSeatAnchor(world, x, FLOOR_Y, z);
-        if (anchor != null) {
-            seatAnchors.put(student.getUuid(), anchor);
-            student.startRiding(anchor, true);
-        }
+        student.setPose(EntityPose.SITTING);
     }
 }
